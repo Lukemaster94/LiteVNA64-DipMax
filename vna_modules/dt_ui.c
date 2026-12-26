@@ -1292,7 +1292,8 @@ static const char *dt_help_text(uint8_t view) {
   case V_CHART:
 #ifdef DT_LITEVNA
     if (U.chart == DT_CHART_FAULT)
-      return "#CABLE FAULT\nEchoes of a cable against distance. Connect the cable to PORT 1 and leave its far end open or shorted: that end is the strongest echo, near 0 dB. Anything before it is a fault, a join or a change of cable. The distance uses the velocity factor of the cable set in Cable Check.\n"
+      return "#CABLE FAULT\nEchoes of a cable against distance. Calibrate on PORT 1 without the cable, connect it and leave its far end open: that end is the strongest echo, near 0 dB. Anything before it is a fault or a join.\n"
+             "The distance uses the velocity factor set in Cable Check.\n"
              "Roll the jog to move the marker. ZOOM shows a quarter of the distance, finer. HOLD freezes the sweep. Short cables of a few metres blur: the chart can tell apart only what its width says.";
 #endif
 #ifdef DT_S21
@@ -1334,18 +1335,25 @@ static const char *dt_help_text(uint8_t view) {
                           "In Antenna Check the arrows step to the amateur band above or below it.";
 #endif
 #endif
-  case V_SETTINGS: return "#SETTINGS\nReference 75 " OHM " is for TV coax and 75 " OHM " antennas: SWR and the Smith chart are worked out against 75 " OHM ". Calibrate with your normal 50 " OHM " LOAD as usual.\n"
+  case V_SETTINGS: return
 #ifdef DT_LITEVNA
-                          "#COUNTRY / REGION\nSets the ITU region (band edges, MODE targets) and the Radio Services list. Region 1: Europe, Africa, Middle East. 2: Americas. 3: Asia, Oceania.\n"
-#else
-                          "#ITU REGION\nPicks the IARU band plan for Antenna Check MODE targets and for band edges that differ by region (40m, 80m, 160m, 2m, 70cm). Region 2 is the Americas default.\n"
+                          "#SETTINGS\nThe text under the list explains the marked setting. Tap a row or press CHANGE to step it.\n"
+                          "#REFERENCE\n75 " OHM " for TV coax. Calibrate with your usual 50 " OHM " LOAD.\n"
+                          "#COUNTRY / REGION\nSets band edges, MODE targets and the Radio Services list.\n"
+                          "#AVERAGING\nOff, 2, 4 or 8 sweeps: steadier, slower.\n"
+#ifdef DT_PORT_EXT
+                          "#PORT EXTENSION\nA cable between the calibration and the antenna.\n"
 #endif
-                          "#TOUCH CALIBRATION\nUse the stylus or a fingernail, not a fingertip, or taps land a little off.\n"
-#ifdef DT_LITEVNA
-                          "#AVERAGING\nOff, 2, 4 or 8 sweeps averaged: steadier, slower. Starts over by itself on a change.\n"
                           "#CAL SETS\nSets of calibrations on the SD card, for example the unit alone and with cables."
-#elif !defined(DT_V2)
+#else
+                          "#SETTINGS\nReference 75 " OHM " is for TV coax and 75 " OHM " antennas: SWR and the Smith chart are worked out against 75 " OHM ". Calibrate with your normal 50 " OHM " LOAD as usual.\n"
+                          "#ITU REGION\nPicks the IARU band plan for Antenna Check MODE targets and for band edges that differ by region (40m, 80m, 160m, 2m, 70cm). Region 2 is the Americas default.\n"
+                          "#TOUCH CALIBRATION\nUse the stylus or a fingernail, not a fingertip, or taps land a little off.\n"
+#if !defined(DT_V2)
                           "#SD CARD\nBack up to SD copies every calibration to the card's DIPSTICK folder."
+#else
+                          ""
+#endif
 #endif
                           ;
   }
@@ -5913,9 +5921,8 @@ static void dt_touch(int lx, int ly) {
   dt_touch_to_portrait(lx, ly, &x, &y);
 #ifdef DT_LITEVNA
   {                                                // the help button is small: the whole title, and a little below the bar where nothing else sits there
-    int below = (U.view == V_CHECK || U.view == V_CHART || U.view == V_TUNE) ? 10 : 0;
-    int tx = DT_W / 2;
-    if (M.title) { tx = 26 + dt_text_width(&dt_font_small, M.title) + 14 + 26 + 12; if (tx < DT_W / 2) tx = DT_W / 2; if (tx > 180) tx = 180; }
+    int below = (U.view == V_CHECK || U.view == V_CHART || U.view == V_TUNE) ? 14 : 0;
+    int tx = 200;                                  // the title, the "?" and the empty stretch after them (the status cells start at 220)
     if (y < DT_STATUS_H + below && x < tx) { dt_help_open(); return; }
   }
 #else

@@ -532,7 +532,7 @@ int dt_list_rows_h(const dt_model_t *m, int row_h) {
   const int sect_h = m->sect_n * DT_SECT_H;
   if (m->note_tight && (m->note || m->note_rows) && m->n_items) {                    // the note matters here: tighter rows make room for it
     int r = (DT_KEYS_Y - DT_STATUS_H - sect_h - 22 - 18 * (m->note_rows ? m->note_rows : wrap_lines(DT_W - 36, &dt_font_body, m->note))) / m->n_items;
-    if (r < row_h && r >= 24) row_h = r;
+    if (r < row_h && r >= (m->note_rows ? 22 : 24)) row_h = r;   // Settings (note_rows) may go to 22 px: its note must show whatever is marked
   }
   if (m->n_items && m->n_items * row_h + sect_h > DT_KEYS_Y - DT_STATUS_H) row_h = (DT_KEYS_Y - DT_STATUS_H - sect_h) / m->n_items;
   return row_h;
