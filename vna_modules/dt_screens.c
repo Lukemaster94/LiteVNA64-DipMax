@@ -1595,10 +1595,14 @@ static void build_about(const dt_model_t *m) {
 #else
   dt_rect(18, 44, 60, 60, T->accent);
   dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "DT");
+#ifdef DT_LITEVNA
+  dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "DipMax");
+#else
   dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "DipStick");
+#endif
 #ifdef DT_V2
 #ifdef DT_LITEVNA
-  dt_text(92, 73, &dt_font_small, T->accent_text, DT_LEFT, "Community built");    // the bold 11 px font was used for nothing else: 3 KB less
+  dt_text(92, 73, &dt_font_small, T->accent_text, DT_LEFT, "Based on DipStick");  // the next line names whose; regular font: the bold 11 px one would cost 3 KB
 #else
   dt_text(92, 73, &dt_font_smallb, T->accent_text, DT_LEFT, "Community built");    // for everyone who tests, reports and sends code
 #endif
@@ -1625,6 +1629,8 @@ static void build_about(const dt_model_t *m) {
             "Free and open source (GPL). Experimental build of the NanoVNA-F V2 port for the NanoVNA-F V3; DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
 #elif defined(DT_FV2)
             "Free and open source (GPL). This port is its own firmware for the NanoVNA-F V2; DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
+#elif defined(DT_LITEVNA)
+            "Free and open source (GPL). LiteVNA 64 port by eriksalo, on AetherVNA by the AetherSDR project; DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
 #elif defined(DT_V2)
             DT_SMALL ? "Free and open source (GPL). Runs on the NanoVNA V2 firmware."
                      : "Free and open source (GPL). This port runs on the NanoVNA V2 firmware (nanovna-v2); DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", DT_SMALL ? 16 : 18) + 8;

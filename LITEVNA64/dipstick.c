@@ -991,7 +991,7 @@ static void start(void) {
   state = 2;
   return;
 #endif
-  centred(220, "DipStick", C_ACCENT, 3);
+  centred(220, "DipMax", C_ACCENT, 3);
   centred(260, "LiteVNA 64", C_MUTED, 1);
   if (hw & LV_NO_SYNTH) {                   // carry on: the screens can still be tried
     centred(300, "Signal source does not answer", C_BAD, 1);

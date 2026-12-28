@@ -1728,9 +1728,9 @@ static int dt_sim_litevna(void) {
     (void)b0; expect("Brightness is read back from the config", config._brightness >= 5 && config._brightness <= 100); }
 
   printf("L7. About names the LiteVNA 64 port\n");
-  dt_go(V_ABOUT, 0); dt_build_model(); shot("lv_about");
-  expect("About names the port and its version", strstr(M.version, "LiteVNA 64 port") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "V2.1-test2"));
+  dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
+  expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max46"));
   dt_render(); expect("About fits", !dt_gfx_overflow());
 
 #ifdef DT_CAL_SETS

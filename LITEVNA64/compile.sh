@@ -1,14 +1,14 @@
 #!/bin/sh
-# DipStick for the LiteVNA 64. Needs only arm-none-eabi-gcc (set CROSS to its prefix if it is not on the PATH).
-#   sh compile.sh          ->  build/LiteVNA64_DipStick-$VERSION.bin
+# DipMax, an unofficial DipStick for the LiteVNA 64. Needs only arm-none-eabi-gcc (set CROSS to its prefix if it is not on the PATH).
+#   sh compile.sh          ->  build/LiteVNA64_DipMax-$VERSION.bin
 #   sh compile.sh info     ->  build/LiteVNA64_Info.bin: writes nothing; shows option bytes and bootloader facts (stack at 224 KB)
 #   sh compile.sh eraser   ->  build/LiteVNA64_Eraser.bin: only clears DipStick's saved data (before going back to stock)
 # Works in any POSIX shell, Git Bash on Windows included; `make` runs the same script.
 set -e
 cd "$(dirname "$0")"
-VERSION=V2.1-test2
+VERSION=max46
 CROSS=${CROSS:-arm-none-eabi-}
-OUT=build/LiteVNA64_DipStick-$VERSION
+OUT=build/LiteVNA64_DipMax-$VERSION
 CPU="-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard"
 COMMON="$CPU -O2 -ffunction-sections -fdata-sections -fsingle-precision-constant -Wall -Wextra"
 # AetherVNA's files: as its own Makefile builds them
@@ -20,8 +20,8 @@ FEATURES="-DDT_CUSTOM_RANGE -DDT_S21 -DDT_CHOKE_JIG -DDT_RES_MARK -DDT_TUNE_UNCA
 # DipStick's files: as the NanoVNA-F V2 port builds them
 DT="$COMMON -fno-strict-aliasing -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -std=gnu11 \
     -DDT_V2 -DDT_LITEVNA -DDT_FREQ64 -DDT_HOST_PORT_ARROW -DDT_PORT_EXT $FEATURES -DDT_BUILD=\"$VERSION\" -DDT_BUILD_DAY=\"$(date -u +%F)\" -DDT_BUILD_HM=\"$(date -u +%H:%M)\" -I. -I.. -I../vna_modules"
-if [ "$1" = perf ]; then OUT=build/LiteVNA64_DipStick-perf; DT="$DT -DDT_PERF"; AETHER="$AETHER -DDT_PERF"; fi
-if [ "$1" = diag ]; then OUT=build/LiteVNA64_DipStick-diag; DT="$DT -DDT_DIAG"; AETHER="$AETHER -DDT_DIAG"; fi
+if [ "$1" = perf ]; then OUT=build/LiteVNA64_DipMax-perf; DT="$DT -DDT_PERF"; AETHER="$AETHER -DDT_PERF"; fi
+if [ "$1" = diag ]; then OUT=build/LiteVNA64_DipMax-diag; DT="$DT -DDT_DIAG"; AETHER="$AETHER -DDT_DIAG"; fi
 if [ "$1" = eraser ]; then OUT=build/LiteVNA64_Eraser; DT="$DT -DLV_ERASE_ONLY"; fi
 # Size: the image must end below 0x08040000 (see link.ld). Files that are not on a timing path are built for size
 # (dipstick.c with them since max33: the reading itself is in vna.c / board.c, which stay -O2).

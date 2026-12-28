@@ -1,4 +1,8 @@
-# DipStick for the LiteVNA 64 (experimental)
+# DipMax on the LiteVNA 64: technical notes
+
+> These are the original DipStick port's notes, by eriksalo, with file names and limits
+> adapted to DipMax. "DipStick" below also means DipMax. For an overview and the short
+> install steps see the [main README](../README.md).
 
 DipStick as its own firmware for Zeenko's **LiteVNA 64** (4" touch screen,
 50 kHz to 6.3 GHz). The screens and the analyzer are the same source files the
@@ -14,13 +18,10 @@ it to sweep faster; the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
 [issue #25](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/25).
 
-**Status: V2.0 test 1 brings DipStick 2.0 to this unit and has not run on a unit yet.**
-New in it: Custom range, the PORT 2 screens (Loss / Gain, Filter Check, Choke
-Check) with a THRU step in calibration, the resonance marks, and Tune Mode
-outside a calibration. Of these, only the antenna-side code has run on real
-units, in its V0.1 form; the PORT 2 readings on this hardware are untried.
-A calibration saved by V0.1 test 1 is not loaded (the reactance sign was put
-right since): calibrate again.
+**Status: DipMax max46 passes the PC simulator.** Which readings have been compared with
+another instrument is not recorded, so treat them as unverified. The unit reports below are
+about the original port's V0.1. A calibration saved by that version is not loaded:
+calibrate again.
 
 **V0.1 has run on three real units**, labelled HW version 64-0.3.1
 (the port's own test unit, 2026-12-12), 64-0.3.2 and 64-0.3 (2026-12-13). All
@@ -71,12 +72,11 @@ This port drives exactly the same pins, so the same limit applies.
 - **Which way up:** the first start puts the top of the picture at what is
   the left edge of the stock firmware's screen. If that is wrong for how you
   hold it, Settings > Screen turns it round.
-- **Frequencies stop at 3 GHz** (DipStick keeps them in 32 bits), as on the
-  NanoVNA-F V2 and V2_2 ports. Calibration ranges: HF, VHF/UHF, LoRa/33cm and
-  1 to 3 GHz, plus "this band only" and a Custom range you type.
-- **"Everything" calibration** (the H4's rough one over 1.5 to 1000 MHz) has its own slot (5);
-  "This band only" moved from slot 5 to slot 6. A band calibration an earlier build saved in
-  slot 5 keeps working until Everything is calibrated over it (START asks first).
+- **Frequencies go up to 6.3 GHz** (the original port stopped at 3 GHz). Calibration ranges:
+  HF, VHF/UHF, LoRa/33cm, 1 to 3 GHz and 3 to 6.3 GHz, plus Everything, "this band only"
+  and a Custom range you type.
+- **"Everything" calibration** (the H4's rough one over 1.5 to 1000 MHz) has its own slot,
+  and so has "This band only".
 - **No starter calibrations.** Calibrate a range before trusting a reading.
 - **Sweeps are slower than on the H4**: AetherVNA's settling times are set for
   accuracy: by its figures about 19 ms a point below 100 MHz and 25 ms above
@@ -106,16 +106,16 @@ firmware* first.
 2. Put the unit in its bootloader: switch it on with the jog pressed in (the
    screen stays blank), or from a running DipStick use Settings > Firmware
    update, or the `bootloader` console command.
-3. Send `LiteVNA64_DipStick-V2.0-test1.bin` (on the
-   [Releases page](https://github.com/HamRadioDude/NanoVNA-DipStick/releases), or build it, below). `lv_flash.py` here does it from
+3. Send `LiteVNA64_DipMax-max46.bin` (on the
+   [Releases page](https://github.com/Lukemaster94/LiteVNA64-DipMax/releases), or build it, below). `lv_flash.py` here does it from
    Windows, Linux or macOS (Python 3 with pyserial); it sends the same bytes
    as the open NanoVNA V2 project's `bootload_firmware.py`, checks that the
    file is built for the right address, and writes only to a unit that is in
    its bootloader:
    ```
    python LITEVNA64/lv_flash.py info  --port COM12
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipStick-V2.0-test1.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipStick-V2.0-test1.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max46.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max46.bin
    ```
    Any other tool that speaks the NanoVNA V2 update protocol should do as well.
 4. The unit restarts by itself into DipStick.
@@ -166,7 +166,7 @@ and says so on the screen; `sh compile.sh info` makes one that writes nothing
 and shows the option bytes and facts about the bootloader, with a read-only
 `dump` console command.
 
-DipStick keeps its data at 0x08050000 to 0x0805AFFF, inside the area AetherVNA
+DipStick keeps its data at 0x08050000 to 0x0805EFFF, inside the area AetherVNA
 uses for the same purpose. Where the stock firmware keeps its own settings
 is outside that area and DipStick never writes there.
 
@@ -206,7 +206,7 @@ Needs only `arm-none-eabi-gcc`.
 sh LITEVNA64/compile.sh        # or: make -C LITEVNA64
 ```
 
-gives `LITEVNA64/build/LiteVNA64_DipStick-V2.0-test1.bin` (about 145 KB; 74 KB
+gives `LITEVNA64/build/LiteVNA64_DipMax-max46.bin` (about 145 KB; 74 KB
 of the 96 KB of RAM). If the compiler is not on the PATH, set `CROSS` to its
 prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-`.
 
