@@ -12,13 +12,15 @@ own size, so they are drawn one to one in the H4's fonts.
 The LiteVNA ships with closed firmware. This port stands on
 [AetherVNA](https://github.com/aethersdr/AetherVNA), the AetherSDR project's
 clean-room open firmware for the LiteVNA 64: its start-up code, USB, signal
-sources, sampling and screen driver are used here (`aether/`) with one small
-change, a switch that skips the PORT 2 part of a reading. The antenna screens use
-it to sweep faster; the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
+sources, sampling and screen driver are used here (`aether/`) with changes: a switch
+that skips the PORT 2 part of a reading, a 96 MHz processor clock and faster drawing
+(see *How it is put together*). The antenna screens use the switch to sweep faster;
+the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
 [issue #25](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/25).
 
-**Status: DipMax max46 passes the PC simulator.** Which readings have been compared with
+**Status: DipMax max46 passes the PC simulator, and its measuring code has run on one unit,
+labelled 64-0.3.3.** It has not been run on a 64-0.3, 64-0.3.1 or 64-0.3.2. Which readings have been compared with
 another instrument is not recorded, so treat them as unverified. The unit reports below are
 about the original port's V0.1. A calibration saved by that version is not loaded:
 calibrate again.
@@ -31,14 +33,14 @@ the checks under *What to test first* that its owner ran. No measurements were
 compared against another instrument. Expect rough edges, and please report
 what you see, with the hardware version printed on the back of your unit.
 
-**Going back to the stock firmware worked on one unit and failed on another.**
-On the unit labelled HW version 64-0.3 it worked (2026-12-17), after DipStick
-and AetherVNA had both saved calibrations. On the unit labelled 64-0.3.1, stock
-v1.4.10 (`liteVNA64-260713.bin`) was written in full through the bootloader,
-twice, and the screen stayed blank with nothing on USB; the bootloader still
-worked and DipStick went back on. The cause of that failure is not known.
-Until it is, flash this only if you can live without the stock firmware. See
-*Going back to the stock firmware* below.
+**Going back to the stock firmware: have two stock files ready.** Stock v1.4.10
+(`liteVNA64-260713.bin`) started on a 64-0.3 (2026-12-17) and a 64-0.3.3 (2026-12-19). On a
+64-0.3.1 it was written in full, twice, and the screen stayed blank with nothing on USB; the
+bootloader still worked and DipStick went back on. The original project's
+[release notes](https://github.com/HamRadioDude/NanoVNA-DipStick/releases/tag/litevna64-2.0) give
+the likely reason: v1.4.10 runs the processor at 264 MHz, above the chip's 240 MHz limit, and may
+not start on a 64-0.3.1 with or without DipStick. The stock file from 28 February 2022 starts
+there. See *Going back to the stock firmware* below.
 
 **Reactance sign, fixed 2026-12-19.** Until then every reading was mirrored
 (the complex conjugate): SWR and magnitude were right, but a capacitor read as
@@ -47,11 +49,8 @@ a 64-0.3.1. The fix has not yet been checked on a unit by the port's author.
 Calibrations saved by an earlier build are no longer loaded: calibrate again.
 Settings and the touch calibration are kept.
 
-**Known problem:** the USB console does not open from Windows 11 (the port
-is listed, but setting it up fails with "A device attached to the system is
-not functioning"). The USB code is AetherVNA's, developed against Linux. Until
-that is found, `capture` and the `bootloader` command are out of reach from
-Windows; the jog and Settings > Firmware update do not need them.
+**USB console on Windows:** the first port could not be opened from Windows 11. That was
+fixed later (zentrog's USB fix), and the console opens from Windows with the 64-0.3.3 unit.
 
 **Check your hardware first.** AetherVNA mapped the board on one unit:
 hardware revision 2 (AT32F403A processor, MS5351M and two MAX2871 signal
@@ -93,11 +92,11 @@ This port drives exactly the same pins, so the same limit applies.
 
 The file goes in through Zeenko's own bootloader, exactly like a stock
 firmware update, and lands in the same place (0x08004000). The bootloader
-itself is never written. Putting the stock firmware back the same way
-worked on one unit and failed on another: read *Going back to the stock
-firmware* first.
+itself is never written. Read *Going back to the stock firmware* first: on
+some units it needs an older stock file.
 
-1. **Get the stock firmware file for your unit first** and keep it.
+1. **Get the stock firmware files first** and keep them: v1.4.10, and the one from
+   28 February 2022.
    Optional, from Linux or macOS: to keep a copy of the stock firmware's own
    calibration and settings, which the update file does not contain, send
    `LiteVNA64_Info.bin` first (it writes nothing), save what its console's
@@ -132,7 +131,11 @@ anything to that loader: it can erase Zeenko's bootloader.
 
 ### Going back to the stock firmware
 
-**This worked on one unit and failed on another.** What worked (2026-12-17,
+Send the stock file the same way as DipMax. If the screen stays blank with v1.4.10, start
+the bootloader again (jog pressed in while switching on) and send the stock file from
+28 February 2022. The bootloader is never overwritten, so DipMax can always be put back too.
+
+What worked with v1.4.10 (2026-12-17,
 unit labelled HW version 64-0.3, hardware revision 2, which had run DipStick
 and AetherVNA and saved calibrations with both):
 
@@ -142,8 +145,7 @@ and AetherVNA and saved calibrations with both):
    needed, and DipStick's and AetherVNA's saved data were still in place when
    stock started.
 
-What was done where it failed, and the cause is not known (2026-12-12, unit
-labelled HW version 64-0.3.1):
+What was done where v1.4.10 failed (2026-12-12, unit labelled HW version 64-0.3.1):
 
 1. Stock v1.4.10 (`liteVNA64-260713.bin`) sent through the bootloader with
    `lv_flash.py`, every block acknowledged: blank screen, nothing on USB.
@@ -152,13 +154,10 @@ labelled HW version 64-0.3.1):
    unplugged: still blank.
 3. DipStick V0.1 sent again: it started as before.
 
-What has been ruled out on that unit: the chip is set to 224 KB of RAM, which
-the stock file needs (option byte EOPB0 reads 0xFE); the bootloader starts an
-image whose stack is at the top of that RAM; the bootloader is intact. Not
-yet checked: the stock firmware's own settings at the top of flash (it reads
-0x080FF800), an older stock version, and Zeenko's own upload tool. If you
-have gone back to stock from DipStick or AetherVNA, on any hardware version,
-please say so in an issue.
+Ruled out on that unit: the chip is set to 224 KB of RAM, which the stock file needs
+(option byte EOPB0 reads 0xFE); the bootloader starts an image whose stack is at the top of
+that RAM; the bootloader is intact. The likely reason is the 264 MHz clock of v1.4.10, see
+the top of this page.
 
 Two helper files build from this directory. Neither is a DipStick:
 `sh compile.sh eraser` makes a file that only clears DipStick's saved data
@@ -192,7 +191,7 @@ file (`bmp.c`, `shot.c`). The console command `shot` does the same.
 
 ## USB console
 
-A serial port (it reports itself as AetherVNA's, since that code is unchanged).
+A serial port (it reports itself as AetherVNA's, since that name is unchanged).
 `help` lists the commands: `version`, `capture` (the screen as text, in the
 format AetherVNA's `host/screenshot.py` turns into a PNG), `erase`,
 `bootloader`, `reset`. AetherVNA's measurement commands are not here: for
@@ -206,7 +205,7 @@ Needs only `arm-none-eabi-gcc`.
 sh LITEVNA64/compile.sh        # or: make -C LITEVNA64
 ```
 
-gives `LITEVNA64/build/LiteVNA64_DipMax-max46.bin` (about 145 KB; 74 KB
+gives `LITEVNA64/build/LiteVNA64_DipMax-max46.bin` (241,620 bytes; 84 KB
 of the 96 KB of RAM). If the compiler is not on the PATH, set `CROSS` to its
 prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-`.
 
@@ -214,7 +213,7 @@ prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/a
 
 | File | What it is |
 |---|---|
-| `aether/` | AetherVNA's files, unchanged, from commit `552a04f` (GPL-3.0-or-later, see `aether/LICENSE`): `main.c` (start-up, clocks, watchdog, boot guard, main loop), `usb.c`, `vna.c` (signal sources, sampling), `lcd.c` (screen, touch controller), `gpio.c`, `font5x7.c` and headers |
+| `aether/` | AetherVNA's files from commit `552a04f` (GPL-3.0-or-later, see `aether/LICENSE`). Changed here, each marked at its top: `hw.h`, `lcd.c`, `lcd.h`, `main.c`, `usb.c`, `vna.c`, `vna.h`. The files: `main.c` (start-up, clocks, watchdog, boot guard, main loop), `usb.c`, `vna.c` (signal sources, sampling), `lcd.c` (screen, touch controller), `gpio.c`, `font5x7.c` and headers |
 | `board.c`, `board.h` | The only code that touches AetherVNA's: one raw S11 reading at a frequency, the screen turned upright, jog, touch, battery, flash. It also supplies the two functions AetherVNA's main loop calls for its own screens, which is how DipStick gets to run |
 | `dipstick.c` | The NanoVNA-D names DipStick is written against (sweep, calibration with the THRU step, storage, input), after `NANOVNA_F_V2/dipstick.c` |
 | `console.c` | The USB console |
@@ -223,7 +222,7 @@ prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/a
 
 AetherVNA's own calibration, screens, SD file browser and console are left out; the
 linker drops what `vna.c` then no longer needs. To move to a newer AetherVNA,
-copy the same files over `aether/` and rebuild.
+copy the same files over `aether/`, bring the changes above over again, and rebuild.
 
 Shared code changed for this port: three lines in `vna_modules/dt_ui.c` (the
 About screen's version line, under `DT_LITEVNA`).

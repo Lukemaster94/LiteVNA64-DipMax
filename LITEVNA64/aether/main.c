@@ -1,3 +1,4 @@
+/* Modified for DipStick on the LiteVNA 64 and for DipMax, December 2026: 96 MHz core from the TCXO. */
 /* AetherVNA firmware: start-up, clocks, watchdog, boot guard, main loop.
  * Copyright (C) 2026 the AetherSDR project. SPDX-License-Identifier: GPL-3.0-or-later
  *

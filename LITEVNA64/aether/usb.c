@@ -1,3 +1,4 @@
+/* Modified for DipStick on the LiteVNA 64 and for DipMax, December 2026: USB clock and waits for the 96 MHz core, start on Windows. */
 /* AetherVNA firmware: USB CDC-ACM console (polled), from the probe firmware.
  * Copyright (C) 2026 the AetherSDR project. SPDX-License-Identifier: GPL-3.0-or-later
  * Written from the AT32F403A reference manual (USBFS) and the USB 2.0 / CDC 1.2

@@ -1,3 +1,4 @@
+/* Modified for DipStick on the LiteVNA 64 and for DipMax, December 2026: the PORT 2 switch, ADC period for the 96 MHz core. */
 /* AetherVNA firmware: synthesizers, measurement, sweep and calibration.
  * Copyright (C) 2026 the AetherSDR project. SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once

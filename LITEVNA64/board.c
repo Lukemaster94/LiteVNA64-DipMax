@@ -1,7 +1,7 @@
 /*
  * DipStick for the LiteVNA 64: the board, through AetherVNA's hardware layer.
  *
- * aether/ holds AetherVNA's files unchanged (github.com/aethersdr/AetherVNA):
+ * aether/ holds AetherVNA's files, with the changes marked at their top (github.com/aethersdr/AetherVNA):
  * start-up, clocks, watchdog and boot guard (main.c), USB console (usb.c),
  * synthesizers and coherent sampling (vna.c), the panel and touch controller
  * (lcd.c). Its main loop calls store_boot() once and ui_background() on every
@@ -71,7 +71,7 @@ void lv_set_averaging(int n) { sweep_cfg.avg = (uint8_t)n; }
  * reflection. Magnitude and SWR do not show it; reactance does: a capacitor read as an inductor
  * and Cable Check found no length (found and measured by zentrog on a 64-0.3.1, pull request 150
  * of HamRadioDude/NanoVNA-DipStick). OPEN, SHORT and LOAD are all real, so calibrating cannot
- * correct it. It is put right here, where the port takes each reading, and aether/ stays as
+ * correct it. It is put right here, where the port takes each reading, not in aether/, which stays as
  * AetherVNA wrote it. A calibration saved before this change no longer fits: dipstick.c
  * (LV_CAL_MAGIC) does not load one. */
 #ifdef DT_DIAG

@@ -2,7 +2,7 @@
  * DipStick for the LiteVNA 64: what DipStick asks of the board.
  *
  * The hardware layer itself (clocks, USB, synthesizers, sampling, screen) is
- * AetherVNA's, kept unchanged in aether/. Its headers define names DipStick
+ * AetherVNA's, kept in aether/. Its headers define names DipStick
  * also uses (W, H, CAL_OPEN ...), so dipstick.c sees the board only through
  * this file and board.c is the one file that includes both.
  *

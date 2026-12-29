@@ -20,14 +20,25 @@ unit. Free, open source, for anyone who feels like trying it.
 
 ## Read this before you flash
 
-- **You may not get back to the stock firmware.** With DipStick on the LiteVNA 64
-  it worked on one unit and failed on another, and the cause is not known.
-  Only flash this if you can live without the stock firmware.
+- **Tested on one unit only**, labelled 64-0.3.3. On other hardware versions (64-0.3,
+  64-0.3.1, 64-0.3.2) no test is known yet. The version is on the label on the back.
+- **It runs the processor at 96 MHz**, where the official DipStick uses 48 MHz. That is
+  well inside the chip's 240 MHz limit, but it has not been tried on other units.
+- **Going back to the stock firmware may need an older stock file.** Stock v1.4.10 worked
+  on a 64-0.3 and a 64-0.3.3, and stayed blank on a 64-0.3.1. Before you flash, get the
+  stock file from 28 February 2022 as well.
   [Details](LITEVNA64/README.md#going-back-to-the-stock-firmware)
 - **LiteVNA 64 only**, hardware revision 2. Not for the LiteVNA 62 or 67, and not
   for any NanoVNA.
 - **Calibrate first.** There are no factory calibrations in it.
 - It is a hobby project without any warranty, and not a certified instrument.
+
+**Known limits**
+
+- The THRU step does not warn when a reading was clipped, weak or missing. Check
+  afterwards that Loss / Gain reads close to 0 dB with the same cable.
+- Find Cable Fault has not been tried with a long cable.
+- In German, a few texts are still in English.
 
 ## What is in it
 
@@ -109,6 +120,7 @@ Licence: [GPL v3](LICENSE) or later. Not affiliated with Zeenko.
 
 **Auf Deutsch:** DipMax ist meine eigene, inoffizielle DipStick-Version für das
 LiteVNA 64. Das Gerät lässt sich auf Deutsch umstellen: *Settings > Display and
-controls > Language*. **Achtung:** Der Weg zurück zur Original-Firmware hat auf einem
-Gerät geklappt und auf einem anderen nicht. Fehler bitte [hier melden](../../issues),
+controls > Language*. **Achtung:** Getestet ist DipMax nur auf einem Gerät mit
+Hardware 64-0.3.3. Der Weg zurück zur Original-Firmware 1.4.10 hat auf einem 64-0.3.1 nicht
+geklappt: Halte dort die ältere Datei vom 28.02.2022 bereit. Fehler bitte [hier melden](../../issues),
 nicht beim Original.

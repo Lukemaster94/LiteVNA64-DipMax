@@ -1,3 +1,4 @@
+/* Modified for DipStick on the LiteVNA 64 and for DipMax, December 2026: SPI speeds for the 96 MHz core, faster pixel output. */
 /* AetherVNA firmware: display panel, text, screen capture, touch controller.
  * Copyright (C) 2026 the AetherSDR project. SPDX-License-Identifier: GPL-3.0-or-later
  *
