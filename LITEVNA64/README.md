@@ -13,7 +13,8 @@ The LiteVNA ships with closed firmware. This port stands on
 [AetherVNA](https://github.com/aethersdr/AetherVNA), the AetherSDR project's
 clean-room open firmware for the LiteVNA 64: its start-up code, USB, signal
 sources, sampling and screen driver are used here (`aether/`) with changes: a switch
-that skips the PORT 2 part of a reading, a 96 MHz processor clock and faster drawing
+that skips the PORT 2 part of a reading, a 96 MHz processor clock, faster drawing, and
+a second reading with less gain for a point that clipped
 (see *How it is put together*). The antenna screens use the switch to sweep faster;
 the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
@@ -68,10 +69,11 @@ This port drives exactly the same pins, so the same limit applies.
   wires the push differently. Holding does not repeat. Everything is also on the
   touch screen.
 - **Touch works from the first start** with the touch map AetherVNA measured
-  on its unit. If taps land off, run Settings > Touch calibration.
+  on its unit. If taps land off, run Settings > Display and
+  controls > Touch calibration.
 - **Which way up:** the first start puts the top of the picture at what is
   the left edge of the stock firmware's screen. If that is wrong for how you
-  hold it, Settings > Screen turns it round.
+  hold it, Settings > Display and controls > Screen turns it round.
 - **Frequencies go up to 6.3 GHz** (the original port stopped at 3 GHz). Calibration ranges:
   HF, VHF/UHF, LoRa/33cm, 1 to 3 GHz and 3 to 6.3 GHz, plus Everything, "this band only"
   and a Custom range you type.
@@ -83,8 +85,14 @@ This port drives exactly the same pins, so the same limit applies.
   (an estimate, not yet timed on a unit), so a 201-point
   sweep takes 4 to 5 seconds. Tune Mode (one frequency) updates many times a
   second.
-- **SD card backup:** Settings > Back up to SD / Restore from SD, as on the other DipStick units: the five
-  calibration slots go to `DIPSTICK/SLOTn.CAL` on a FAT32 or exFAT card. Put the card in before switching on, or
+- **A point that clips is measured again** with the next lower gain (x8, x3, x1.9, x1), in every
+  reading. The THRU step counts a point as clipped only if it still clips at x1. On the 64-0.3.3 unit the
+  first two points above 5.3 GHz clipped before this (max48, 2026-12-30).
+- **Backups on the SD card:** Settings > SD card > Saved calibrations, or the last row of Calibrate. Four
+  sets (DIRECT, KIT CABLES, CABLE A, CABLE B) hold the unit's calibrations, in `DIPSTICK/SET1` to `SET4`.
+  EVERYTHING puts settings, saved results, favourites, targets, country and every calibration in one file,
+  `DIPSTICK/ALL.DSB`. "Old backup" only loads the `DIPSTICK/SLOTn.CAL` files of an earlier version. The card
+  is FAT32 or exFAT. Put the card in before switching on, or
   wait a moment after pushing it in. One card tried here (a Lexar microSDHC E-Series 32 GB) held the touch controller's data line high once it was
   started, so every tap read as the corner: the result line then says "card blocks touch"; use the jog, or take
   the card out. A Philips 32 GB V30 A2 did not do that.
@@ -104,8 +112,8 @@ some units it needs an older stock file.
    `dump 08000000 100000` prints with a terminal that logs to a file, then
    carry on with step 2.
 2. Put the unit in its bootloader: switch it on with the jog pressed in (the
-   screen stays blank), or from a running DipStick use Settings > Firmware
-   update, or the `bootloader` console command.
+   screen stays blank), or from a running DipStick use Settings > Device >
+   Firmware update, or the `bootloader` console command.
 3. Send `LiteVNA64_DipMax-max50.bin` (on the
    [Releases page](https://github.com/Lukemaster94/LiteVNA64-DipMax/releases), or build it, below). `lv_flash.py` here does it from
    Windows, Linux or macOS (Python 3 with pyserial); it sends the same bytes
