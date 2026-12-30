@@ -1010,7 +1010,7 @@ static void start(void) {
     set_sweep_points(101);
     frequency0 = 13825000; frequency1 = 14525000;
   }
-  while (lv_ms() - shown < 1500) ;          // the start-up picture stays for a second and a half
+  while (lv_ms() - shown < 2500) ;          // the start-up picture stays for two and a half seconds
   dt_ui_start();
   redraw_request = REDRAW_ALL;
   if (dt_ui_draw(redraw_request)) redraw_request = 0;
