@@ -1742,11 +1742,29 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max48"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max49"));
   { int me = 0, dude = 0; const char *s; int bx, by, bw, bh;
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }
   dt_render(); expect("About fits", !dt_gfx_overflow());
+  { int n = dt_about_pages(), bad = 0, low = 0; const char *s; int bx, by, bw, bh;
+    static const char *const who[] = {"HamRadioDude", "eriksalo", "KJ5HST", "WhiteElf"}; int seen = 0;
+    for (int p = 1; p < n; p++) {
+      keyl("MORE"); dt_render(); shot("lv_about_names");
+      bad |= U.sel != p || dt_gfx_overflow();
+      for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) {
+        for (int k = 0; k < 4; k++) if (strstr(s, who[k])) seen |= 1 << k;
+        if (by < DT_KEYS_Y && by + bh > DT_KEYS_Y) low = 1;
+      }
+    }
+    expect("About's pages of names fit above the keys", n > 1 && !bad && !low);
+    expect("...with the first and the last name on them", seen == 15);
+    keyl("MORE"); expect("MORE on the last page goes round to the first", U.view == V_ABOUT && U.sel == 0);
+    { uint32_t fl = DT_CFG_FLAGS; DT_CFG_FLAGS &= ~(DT_FLAG_ROT_ALT | DT_FLAG_JOG_REV);   // the screen as it is out of the box
+      jog(1); int fwd = U.sel; jog(-1); expect("the jog turns About's pages", fwd == 1 && U.sel == 0 && U.view == V_ABOUT);
+      DT_CFG_FLAGS = fl; }
+    keyl("BACK"); expect("BACK leaves About", U.view == V_SETTINGS);
+    dt_go(V_ABOUT, 0); dt_render(); }
 
 #ifdef DT_CAL_SETS
   printf("L12. Cal sets on the SD card: several calibrations kept apart, the old backup untouched\n");

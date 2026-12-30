@@ -152,7 +152,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu
                                   // 4" V2_2, which builds the 2.0 features (NANOVNA_V2/Makefile DT_FEATURES)
 #endif
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
-#define DT_LITEVNA_VERSION "max48"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
+#define DT_LITEVNA_VERSION "max49"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
 #if defined(DT_FV2)
 #if defined(DT_DEEPVNA)           // DeepVNA 101: its own version number (the same number is in NANOVNA_F_V2/Makefile)
 #undef DT_FV2_VERSION
@@ -2418,6 +2418,9 @@ static void dt_build_model(void) {
 #ifdef DT_BUILD_DAY
     M.build = DT_BUILD_DAY " " DT_BUILD_HM;            // the time compile.sh ran, in UTC
 #endif
+    { static char t[] = "ABOUT 1/1";
+      t[6] = (char)('1' + U.sel); t[8] = (char)('0' + dt_about_pages());
+      M.title = t; M.sel = U.sel; }
 #elif defined(DT_V2)
 #if DT_SMALL
     M.version = DT_VERSION " \x80 V2_2 2.8\" port";
@@ -2430,7 +2433,11 @@ static void dt_build_model(void) {
     M.build = DT_BUILD_DAY " " DT_BUILD_HM;            // the Makefile's build number as a time, in UTC
 #endif
 #endif
+#ifdef DT_LITEVNA
+    dt_set_keys("BACK", "MORE", NULL, NULL);
+#else
     dt_set_keys("BACK", NULL, NULL, NULL);
+#endif
     break;
   case V_TUNE:
     M.screen = DT_SCR_TUNE; M.title = "TUNE";
@@ -6129,6 +6136,13 @@ static void dt_move(int dir) {
     U.dirty = true;
     return;
   }
+#ifdef DT_LITEVNA
+  if (U.view == V_ABOUT) {                         // jog turns the pages
+    int p = U.sel + dir;
+    if (p >= 0 && p < dt_about_pages()) { U.sel = (uint8_t)p; U.dirty = true; }
+    return;
+  }
+#endif
 #if DT_SMALL
   if (U.view == V_HELP) {                          // 2.8": jog turns the help pages
     int p = U.sel + dir, n = dt_help_pages(dt_help_text(U.help_from));
@@ -6289,6 +6303,9 @@ static void dt_key(int k) {
     if (k == 2) dt_open_check();
     break;
   case V_ABOUT:
+#ifdef DT_LITEVNA
+    if (k == 1) { U.sel = (uint8_t)((U.sel + 1) % dt_about_pages()); U.dirty = true; break; }   // MORE, round to the first
+#endif
     dt_back();
     break;
 #ifdef DT_CAL_SETS

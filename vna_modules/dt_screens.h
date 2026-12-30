@@ -306,6 +306,7 @@ void dt_screen_build(const dt_model_t *m);
 // DT_SMALL: the 2.8" V2_2 panel (240 x 320 portrait). Same pixel pitch as the
 // 4" panels (~143 PPI), so type keeps its size and the layout loses rows instead.
 #define DT_SMALL      (DT_H < 400)
+int dt_about_pages(void);              // LiteVNA 64: pages of About (the screen draws page m->sel)
 #if DT_SMALL
 int dt_help_pages(const char *note);   // pages the help text takes (the help screen draws page m->sel)
 #endif

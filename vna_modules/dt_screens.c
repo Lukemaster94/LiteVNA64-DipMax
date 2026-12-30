@@ -1586,8 +1586,43 @@ static void qr_block(int x, int y, const dt_qr_t *q, int scale, const char *labe
   dt_text(x + side / 2, y + side + 4, &dt_font_small, T->muted, DT_CENTER, label);
 }
 
+#ifdef DT_LITEVNA
+// About, page 2 on: everyone who had a part in it, spelled as in README-DipStick.md (Credits), the source headers and the history
+static const char *const about_names[][2] = {
+  {"DipMax", "Lukemaster94"},
+  {"DipStick", "Dude Tested (HamRadioDude)"},
+  {"LiteVNA 64", "eriksalo (port), zentrog, pakar, BUSHA, apirkle, Target0815, bburkett52, larsm71-beep, the AetherSDR project (AetherVNA)"},
+  {"Built on", "NanoVNA-D by DiSlord, with OneOfEleven, hugen79 and cho45. NanoVNA by edy555. NanoVNA-F by BH5HNU. NanoAnalyzer by pcpackrat. FatFs by ChaN. Font by the Braille Institute."},
+  {"DipStick: code and documents",
+   "whelgeson, ukbodypilot, ruchirguitar, raveofthewaves, olibob, tanganyika, Specter242, pid1, KJ5HST, romeo-echo-mike, slagathor34, chrismyers2000, "
+   "robiaman, miertink, chevybowtie, Sidpatchy, Waffleslop, thombowles, uzzambutt, superLost2, Slushy90, iv3ote, VU22DX"},
+  {"DipStick: tests, reports and ideas",
+   "qetuo, bazatheman0, rioent, R1ch1e-Lee, N7SIX, Flying-Pit, dylanmc, NickLD, Damien0505, cbyrdmo, anribeson, DirtyOptics, sorensandvold-spec, SergiuEpure, "
+   "M0MBN, pelakuti, timborn, Steven80808, K7BUX, dtpoirot-git, Diaz-762, Mesh Dealer Dave, k2ece, ensjens, Kalib-KN4V, coreymckay4433, TrashHauler, smolz, genmce, "
+   "2metertuesday-Albert, kb8fjo, alekm, Mikahertz, fredzo, SP6VWN, G4KCM, AlainTH, eto07eto-rgb, WhiteElf"},
+};
+// Draws page `page` of the names (none if -1); returns the number of pages. A list is never split across two pages.
+static int about_walk(int page) {
+  int pg = 0, y = DT_STATUS_H + 12;
+  for (unsigned i = 0; i < sizeof about_names / sizeof about_names[0]; i++) {
+    int h = 21 + wrap_lines(DT_W - 36, &dt_font_body, about_names[i][1]) * 18;
+    if (y > DT_STATUS_H + 12 && y + h > DT_KEYS_Y - 4) { pg++; y = DT_STATUS_H + 12; }
+    if (pg == page) {
+      dt_text(18, y, &dt_font_bodyb, T->accent_text, DT_LEFT, about_names[i][0]);
+      wrap(18, y + 21, DT_W - 36, &dt_font_body, T->para, about_names[i][1], 18);
+    }
+    y += h + 10;
+  }
+  return pg + 1;
+}
+int dt_about_pages(void) { return 1 + about_walk(-1); }
+#endif
+
 static void build_about(const dt_model_t *m) {
   status_bar(m);
+#ifdef DT_LITEVNA
+  if (m->sel) { about_walk(m->sel - 1); soft_keys(m); return; }   // page 2 on: everyone by name
+#endif
 #if DT_SMALL
   dt_rect(18, 32, 44, 44, T->accent);
   dt_text(40, 42, &dt_font_big, T->on_accent, DT_CENTER, "DT");
@@ -1651,11 +1686,21 @@ static void build_about(const dt_model_t *m) {
 #else
   y += 6;
 #endif
+#ifdef DT_LITEVNA
+  y += 14;
+  const int side = (dt_qr_coffee.n + 4) * 3, gap = (DT_W - 3 * side) / 4;      // three codes in a row, all 29 modules
+  dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, "Say thanks to DipStick, or find DipMax:");
+  y += 26;
+  qr_block(gap, y, &dt_qr_coffee, 3, "Buy me a coffee");
+  qr_block(2 * gap + side, y, &dt_qr_youtube, 3, "Dude Tested");
+  qr_block(3 * gap + 2 * side, y, &dt_qr_dipmax, 3, "DipMax");
+#else
   dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, DT_SMALL ? "Scan to say thanks:" : "Enjoying DipStick? Scan to say thanks:");
   y += DT_SMALL ? 20 : 22;
   const int scale = DT_SMALL ? 3 : 4, side = (dt_qr_coffee.n + 4) * scale, gap = (DT_W - 2 * side) / 3;
   qr_block(gap, y, &dt_qr_coffee, scale, "Buy me a coffee");
   qr_block(DT_W - gap - side, y, &dt_qr_youtube, scale, "YouTube: Dude Tested");
+#endif
   if (m->stamp) {                              // easter egg: 5 taps on this screen
     int sw = DT_W - 16, sh = 64, sx = 8, sy = 124;   // over the credits text
     dt_rect(sx, sy, sw, sh, T->bg);
