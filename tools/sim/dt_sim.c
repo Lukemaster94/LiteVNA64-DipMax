@@ -1545,7 +1545,10 @@ static int dt_sim_litevna(void) {
            && !strcmp(M.items[A_ANT].label, "Antenna Calculator") && !strcmp(M.items[A_COAXT].label, "Coax Impedance") && !strcmp(M.items[A_FAULT].label, "Find Cable Fault") && M.sect_at[2] == A_COAXT);
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_advanced_41");
     for (int i = 0; i < A_COUNT; i++) { dt_go(V_ADV, (uint8_t)i); dt_select(); expect("every Advanced row opens something", U.view != V_ADV); }
-    dt_go(V_MENU, 0); dt_build_model(); expect("main menu: Cable Length and Loss", !strcmp(M.items[M_CABLE].label, "Cable Length and Loss"));
+    dt_go(V_MENU, 0); dt_build_model(); expect("main menu: Cable and Loss", !strcmp(M.items[M_CABLE].label, "Cable and Loss"));
+    { extern const dt_font_t *dt_fit_f[16]; int bad = 0; uint8_t cx = DT_COAX_IDX;                // every row in the same big type, whatever cable is chosen
+      for (int c = 0; c < DT_COAX_COUNT; c++) { dt_coax_set(c); dt_build_model(); dt_render(); for (int i = 0; i < M.n_items; i++) if (dt_fit_f[i] != &dt_font_big) bad++; }
+      dt_coax_set(cx); expect("...every main menu row is in the big type, with every cable", bad == 0); dt_build_model(); }
     dt_go(V_CABLE, 0); dt_build_model(); expect("its title", !strcmp(M.title, "CABLE LENGTH AND LOSS")); dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_cable_title");
     dt_go(V_ADV, A_COAXT); dt_select(); dt_build_model(); expect("Coax Impedance title", U.view == V_COAXT && !strcmp(M.title, "COAX IMPEDANCE")); dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_coax_title");
     // Favourites first

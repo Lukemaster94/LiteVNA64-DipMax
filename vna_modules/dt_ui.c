@@ -1795,7 +1795,7 @@ static void dt_build_model(void) {
 #endif
                                                 "Tune Mode", "SWR Chart",
 #ifdef DT_LITEVNA
-                                                "Cable Length and Loss",
+                                                "Cable and Loss",
 #else
                                                 "Cable Check",
 #endif
