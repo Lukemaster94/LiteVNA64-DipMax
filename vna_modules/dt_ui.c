@@ -3179,12 +3179,12 @@ static void dt_flush(int y, int h, const uint16_t *buf) {
 #else
 #define DT_CCM
 #endif
+// DipStick's own drawing memory. (It used to borrow the classic plot's
+// trace_index, but that shrinks with the point count: about 4 KB at 201.)
+// 8020 bytes on the H4; a 64-bit host (the simulator) has bigger primitives
+// (pointers), so it gets the same room for points and text
+static uint32_t DT_CCM dt_gfx_mem[(8020 + (DT_MAX_PRIMS - 150) * 20 + (sizeof(void *) - 4) * 2 * DT_MAX_PRIMS) / 4];
 static void dt_render(void) {
-  // DipStick's own drawing memory. (It used to borrow the classic plot's
-  // trace_index, but that shrinks with the point count: about 4 KB at 201.)
-  // 8020 bytes on the H4; a 64-bit host (the simulator) has bigger primitives
-  // (pointers), so it gets the same room for points and text
-  static uint32_t DT_CCM dt_gfx_mem[(8020 + (DT_MAX_PRIMS - 150) * 20 + (sizeof(void *) - 4) * 2 * DT_MAX_PRIMS) / 4];
   DT_STEP("render v%d", U.view);
 #ifdef DT_LITEVNA
   { static uint32_t seen_epoch;                    // something else drew on the panel (info screen, saving note, screenshot):
@@ -3309,6 +3309,9 @@ void dt_ui_enter(void) {
   dt_go(V_MENU, dt_own_cal() ? M_CHECK : M_CAL);   // first run: point at Calibrate
 }
 
+#ifdef DT_LITEVNA
+#include "dt_splash.h"
+#endif
 void dt_ui_start(void) {
   DT_LOG("dt start flags %x band %d", DT_CFG_FLAGS, DT_CFG_BAND);
   U.cab_loss_hf = U.cab_loss_vhf = U.cab_loss_band = -1; U.cab_band = -1;   // Cable Check: nothing measured yet (0 is 160m)

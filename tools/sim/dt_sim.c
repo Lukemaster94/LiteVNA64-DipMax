@@ -43,7 +43,11 @@ typedef uint32_t systime_t;
 #define LCD_WIDTH 480
 #define LCD_HEIGHT 320
 #endif
+#ifdef DT_LITEVNA
+#define SPI_BUFFER_SIZE (320 * 16)       // as in LITEVNA64/dipstick.c
+#else
 #define SPI_BUFFER_SIZE 2048
+#endif
 #define INFINITY_F INFINITY
 #define vna_isinff(x) isinf(x)
 #define vna_sqrtf(x) sqrtf(x)
@@ -183,7 +187,7 @@ static struct { bool enabled; int type; } trace[TRACES_MAX] = {{true, 0}, {true,
 static int ui_mode = UI_NORMAL, measure_mode, rotation, brightness_set, touch_cal_runs, config_saves;
 static uint16_t last_button, operation_requested;
 static systime_t sim_now = 1000;
-static uint16_t spi_buffer[SPI_BUFFER_SIZE];
+static uint16_t spi_buffer[SPI_BUFFER_SIZE] __attribute__((aligned(8)));
 static uint32_t scratch[8020 / 4];
 #ifndef DT_SCALE2
 #define DT_SCALE2 2             // 3: the NanoVNA-F V2's 480 x 720 (build with dt_fonts_x15.c)
@@ -905,8 +909,27 @@ static void lv_cal(int row) {                                   // the OPEN, SHO
   dt_go(V_CAL_SETUP, row); dt_select();
   attached = PART_OPEN; push(); attached = PART_SHORT; push(); attached = PART_LOAD; push();
 }
+static uint8_t lv_splash_fb[SIM_DH][SIM_DW][3];
+static void lv_splash_ppm(const char *name, const void *px) {   // (not shot(): the screenshots after this keep their numbers)
+  char p[64]; snprintf(p, sizeof p, "out/%s.ppm", name);
+  FILE *f = fopen(p, "wb"); fprintf(f, "P6 %d %d 255\n", SIM_DW, SIM_DH); fwrite(px, 1, sizeof lv_splash_fb, f); fclose(f);
+}
 static int dt_sim_litevna(void) {
   char b[200];
+  printf("L0. The picture at power-on\n");
+  { uint8_t th = DT_CFG_THEME; uint32_t h = 2166136261u; int blue = 0; const char *s; int bx, by, bw, bh, fit = 1, ver = 0;
+    dt_splash_show();
+    for (int y = 0; y < DT_SPLASH_H; y++) for (int x = 0; x < DT_W; x++)
+      h = (h ^ ((uint32_t)((fb[y][x][0] * 31 + 127) / 255) << 11 | (uint32_t)((fb[y][x][1] * 63 + 127) / 255) << 5 | (uint32_t)((fb[y][x][2] * 31 + 127) / 255))) * 16777619u;
+    expect("the picture unpacks to exactly what was packed", h == DT_SPLASH_HASH);
+    for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { fit &= bx >= 4 && bx + bw <= DT_W - 4 && by + bh <= DT_H; ver |= !!strstr(s, DT_LITEVNA_VERSION); }
+    expect("the lines under it fit and name the version", fit && ver && !dt_gfx_overflow());
+    memcpy(lv_splash_fb, fb, sizeof fb);
+    DT_CFG_THEME = (uint8_t)((DT_CFG_THEME & 0xF0) | 1); dt_splash_show();
+    for (int y = 0; y < DT_SPLASH_H; y++) for (int x = 0; x < DT_W; x++) blue |= fb[y][x][2] > fb[y][x][0] || fb[y][x][1] > fb[y][x][0];
+    expect("in NIGHT it is red only", !blue);
+    lv_splash_ppm("splash_night", fb); lv_splash_ppm("splash", lv_splash_fb);
+    DT_CFG_THEME = th; }
   printf("L1. LiteVNA 64: first start\n");
   dt_ui_start(); loop_once();
   expect("no starter calibrations: every slot empty", !slot_used[0] && !slot_used[1] && !slot_used[2] && !slot_used[3] && !slot_used[4] && !slot_used[5]);
@@ -1747,6 +1770,9 @@ static int dt_sim_litevna(void) {
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }
   dt_render(); expect("About fits", !dt_gfx_overflow());
+  { int me = 0, coffee = 0; const char *s; int bx, by, bw, bh;
+    for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "DipMax") && by > 200; coffee |= !strcmp(s, "Buy Dude Tested"); }
+    expect("About says whose the coffee code is, apart from DipMax's own code", me && coffee); }
   { int n = dt_about_pages(), bad = 0, low = 0; const char *s; int bx, by, bw, bh;
     static const char *const who[] = {"HamRadioDude", "eriksalo", "KJ5HST", "WhiteElf"}; int seen = 0;
     for (int p = 1; p < n; p++) {

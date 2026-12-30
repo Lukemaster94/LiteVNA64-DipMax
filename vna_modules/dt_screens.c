@@ -1687,13 +1687,23 @@ static void build_about(const dt_model_t *m) {
   y += 6;
 #endif
 #ifdef DT_LITEVNA
-  y += 14;
-  const int side = (dt_qr_coffee.n + 4) * 3, gap = (DT_W - 3 * side) / 4;      // three codes in a row, all 29 modules
-  dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, "Say thanks to DipStick, or find DipMax:");
-  y += 26;
-  qr_block(gap, y, &dt_qr_coffee, 3, "Buy me a coffee");
-  qr_block(2 * gap + side, y, &dt_qr_youtube, 3, "Dude Tested");
-  qr_block(3 * gap + 2 * side, y, &dt_qr_dipmax, 3, "DipMax");
+  // Three codes in a row (all 29 modules), in two groups: the coffee and the channel are Dude Tested's, not DipMax's
+  static const struct { const dt_qr_t *q; const char *l1, *l2; } qr[3] = {
+    {&dt_qr_coffee, "Buy Dude Tested", "a coffee"}, {&dt_qr_youtube, "Dude Tested", "on YouTube"}, {&dt_qr_dipmax, "DipMax", "on GitHub"} };
+  const int side = (dt_qr_coffee.n + 4) * 3, x2 = DT_W - 5 - side, w1 = 2 * side + 4;
+  dt_text(5, y, &dt_font_bodyb, T->accent_text, DT_LEFT, "The original DipStick");
+  dt_text(5, y + 17, &dt_font_small, T->text, DT_LEFT, "by Dude Tested");
+  dt_text(x2, y, &dt_font_bodyb, T->accent_text, DT_LEFT, "DipMax");
+  dt_text(x2, y + 17, &dt_font_small, T->text, DT_LEFT, "by Lukemaster94");
+  y += 35;
+  dt_hline(5, y, w1, 2, T->accent);
+  dt_hline(x2, y, side, 2, T->accent);
+  y += 7;
+  for (int i = 0; i < 3; i++) {
+    int x = i == 2 ? x2 : 5 + i * (side + 4);
+    qr_block(x, y, qr[i].q, 3, qr[i].l1);
+    dt_text(x + side / 2, y + side + 18, &dt_font_small, T->muted, DT_CENTER, qr[i].l2);
+  }
 #else
   dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, DT_SMALL ? "Scan to say thanks:" : "Enjoying DipStick? Scan to say thanks:");
   y += DT_SMALL ? 20 : 22;

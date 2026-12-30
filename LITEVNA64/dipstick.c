@@ -998,18 +998,19 @@ static void start(void) {
   state = 2;
   return;
 #endif
-  centred(220, "DipMax", C_ACCENT, 3);
-  centred(260, "LiteVNA 64", C_MUTED, 1);
+  config_load();                            // first: the picture follows the saved brightness, theme and way up
+  if (config._brightness >= 10 && config._brightness <= 100) lv_backlight(config._brightness);   // the saved Settings > Brightness
+  dt_splash_show();
+  uint32_t shown = lv_ms();
   if (hw & LV_NO_SYNTH) {                   // carry on: the screens can still be tried
     centred(300, "Signal source does not answer", C_BAD, 1);
     lv_sleep_ms(3000);
   }
-  config_load();
-  if (config._brightness >= 10 && config._brightness <= 100) lv_backlight(config._brightness);   // the saved Settings > Brightness
   if (load_properties(0)) {                 // like NanoVNA-D: start on the first saved calibration, if there is one
     set_sweep_points(101);
     frequency0 = 13825000; frequency1 = 14525000;
   }
+  while (lv_ms() - shown < 1500) ;          // the start-up picture stays for a second and a half
   dt_ui_start();
   redraw_request = REDRAW_ALL;
   if (dt_ui_draw(redraw_request)) redraw_request = 0;
