@@ -19,6 +19,31 @@ unit. Free, open source, for anyone who feels like trying it.
 > project. For the official firmware, go to
 > [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick).
 
+## DipMax or the original DipStick?
+
+Compared with DipStick for the LiteVNA 64 as of 30 December 2026.
+
+| | Original DipStick | DipMax |
+|---|---|---|
+| **Highest frequency** | 3 GHz in 2.0, 6.3 GHz in 2.1 test 3 | 6.3 GHz |
+| **Antenna, chart, cable and PORT 2 screens** | Yes | Yes |
+| **Extra tools** | - | Radio Services, Resonance List, Antenna Calculator, Find Cable Fault, Coil / Capacitor |
+| **While measuring** | - | HOLD, a second marker, averaging, port extension |
+| **microSD card** | Not used | Backups, several calibration sets, screenshots, results |
+| **A reading that is too strong** (clipped) | Used as it is | Measured again with less gain |
+| **Color themes** | Five, with DAY and CB SAFE for color-blind users | Three: PURPLE, NIGHT, PHOSPHOR |
+| **Processor clock** | 48 MHz | 96 MHz |
+| **Tested on** | 2.0: three units. 2.1 test 3: in testing | One unit, a 64-0.3.3 |
+| **Made by** | Dude Tested and many contributors | One person, as a hobby |
+
+**Take the original** if you want the version more people have tested, need the DAY or
+CB SAFE theme, or have a 64-0.3, 64-0.3.1 or 64-0.3.2 and do not want to be the first to
+try. [Get it here](https://github.com/HamRadioDude/NanoVNA-DipStick).
+
+**Take DipMax** if you want the extra tools and the microSD card, and can live with
+something that may still have bugs. You can switch between the two at any time. Both are
+installed the same way, but calibrate again after a change.
+
 ## Read this before you flash
 
 - **Tested on one unit only**, labelled 64-0.3.3. On other hardware versions (64-0.3,
