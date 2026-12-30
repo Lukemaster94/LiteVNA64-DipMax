@@ -1,4 +1,4 @@
-/* Modified for DipStick on the LiteVNA 64 and for DipMax, December 2026: the PORT 2 switch, waits for the 96 MHz core, diagnostics. */
+/* Modified for DipStick on the LiteVNA 64 and for DipMax, December 2026: the PORT 2 switch, waits for the 96 MHz core, diagnostics, less gain for a clipped point. */
 /* AetherVNA firmware: synthesizers, coherent capture, sweep and calibration.
  * Copyright (C) 2026 the AetherSDR project. SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -229,6 +229,11 @@ int gain_for(uint64_t f)
     if (f < 5300000000ull) return 1;                /* x3 */
     return 3;                                       /* x8 */
 }
+/* DipMax: a unit with more signal than the bench unit clips where the table goes up a step (a 64-0.3.3: the
+ * first two points above 5.3 GHz at x8). measure_point() then takes that capture again, gain_cut steps lower. */
+static int gain_cut;
+static int gain_lower(int g) { return g == 3 ? 1 : g == 1 ? 2 : 0; }   /* x8, x3, x1.9, x1 */
+static int gain_used(uint64_t f) { int g = gain_for(f); for (int k = 0; k < gain_cut; k++) g = gain_lower(g); return g; }
 static void gain_set(int g) { pin_set(P_GAIN_A, g & 1); pin_set(P_GAIN_B, g >> 1 & 1); }
 /* The MAX2871 pair heats the board: after 3 min of high-band sweeping the raw
  * low band reads up to 0.048 dB high below 1.5 MHz, recovering over 10 min or
@@ -256,7 +261,7 @@ int tune(uint64_t f, uint64_t *tuned)
         band = b;
         delay_us(SETTLE_BAND_US);
     }
-    gain_set(gain_for(f));
+    gain_set(gain_used(f));
     int r = b ? mx_tune(fw, tuned) : ms_tune(fw, tuned);
     if (r < 0) DGT(b ? 3 : 2);
     if (tcxo_ppb && r == 0) { int64_t q = (int64_t)*tuned * tcxo_ppb; q += q >= 0 ? 500000000LL : -500000000LL; *tuned = (uint64_t)((int64_t)*tuned + q / 1000000000LL); }   /* what actually comes out, rounded */
@@ -491,14 +496,22 @@ int measure_point(int i, uint64_t f)
     point_t *p = &pts[i];
     uint64_t tuned = 0;
     p->flags = 0;
+    gain_cut = 0;
     if (tune(f, &tuned) < 0) { p->flags = PF_RANGE; p->f_tuned = f; p->s11 = p->s21 = c_mk(0, 0); p->ref = 0; return -1; }
     cpx a11 = c_mk(0, 0), a21 = c_mk(0, 0); float aref = 0; uint8_t fl = 0;
     int avg = avg_for(f);
     for (int k = 0; k < avg; k++) {
         int n; uint8_t clip; cpx z[4];
         if (k && sweep_cfg.retune) tune(f, &tuned);   /* a fresh synthesizer state per capture */
-        int miss = capture3(sweep_cfg.settle, adc_buf, &n, &clip, z);
-        for (int t = 0; miss > 0 && t < 3; t++) { capture_retries++; miss = capture3(sweep_cfg.settle, adc_buf, &n, &clip, z); }
+        int miss;
+        for (;;) {
+            miss = capture3(sweep_cfg.settle, adc_buf, &n, &clip, z);
+            for (int t = 0; miss > 0 && t < 3; t++) { capture_retries++; miss = capture3(sweep_cfg.settle, adc_buf, &n, &clip, z); }
+            if (!clip || sweep_cfg.gain != GAIN_AUTO || !gain_used(f)) break;
+            gain_cut++;                                       /* clipped: again with less gain, which the rest of this point keeps; */
+            tune(f, &tuned);                                  /* the ratio does not depend on it. PF_CLIP stays for what clips at x1 */
+            service();
+        }
         if (miss) fl |= PF_MISSED;                            /* still short of samples after three tries */
         float r2 = c_abs2(z[0]);
         if (clip) fl |= PF_CLIP;
@@ -515,6 +528,7 @@ int measure_point(int i, uint64_t f)
     }
     p->s11 = c_mk(a11.re / avg, a11.im / avg); p->s21 = c_mk(a21.re / avg, a21.im / avg);
     p->ref = aref / avg; p->f_tuned = tuned; p->flags = fl;
+    gain_cut = 0;
     return 0;
 }
 
