@@ -1,3 +1,6 @@
+> **This page is from the original project, [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick), and is not about DipMax.**
+> For DipMax see the [README](README.md). Links to releases and issues only work on the original page.
+
 # Testing and releasing
 
 How a test build becomes a release, and how to say that one works. A report

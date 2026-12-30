@@ -20,8 +20,8 @@ the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
 [issue #25](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/25).
 
-**Status: DipMax max50 passes the PC simulator, and its measuring code has run on one unit,
-labelled 64-0.3.3.** It has not been run on a 64-0.3, 64-0.3.1 or 64-0.3.2. Which readings have been compared with
+**Status: DipMax max50 passes the PC simulator and has run on one unit, labelled 64-0.3.3.
+The THRU step and Loss / Gain were last checked there with max48, whose measuring code is the same.** It has not been run on a 64-0.3, 64-0.3.1 or 64-0.3.2. Which readings have been compared with
 another instrument is not recorded, so treat them as unverified. The unit reports below are
 about the original port's V0.1. A calibration saved by that version is not loaded:
 calibrate again.
@@ -233,8 +233,11 @@ AetherVNA's own calibration, screens, SD file browser and console are left out; 
 linker drops what `vna.c` then no longer needs. To move to a newer AetherVNA,
 copy the same files over `aether/`, bring the changes above over again, and rebuild.
 
-Shared code changed for this port: three lines in `vna_modules/dt_ui.c` (the
-About screen's version line, under `DT_LITEVNA`).
+DipMax also changes the shared files in `vna_modules/`, above all `dt_ui.c` and `dt_screens.c`.
+What is only for this unit is under `DT_LITEVNA` there.
+
+The picture at power-on is `dt_splash_data.h`, made from `doc/dipmax/splash-art.png` by
+`tools/dtsplash.py` (needs Pillow).
 
 ## What to test first
 

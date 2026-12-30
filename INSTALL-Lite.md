@@ -1,3 +1,6 @@
+> **This page is from the original project, [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick), and is not about DipMax.**
+> For DipMax see the [README](README.md). Links to releases and issues only work on the original page.
+
 # Installing DipStick Lite on a 2.8" NanoVNA-H, step by step
 
 This guide is for the **2.8" NanoVNA-H** only. For the 4" H4, see the

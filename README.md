@@ -94,6 +94,9 @@ You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 
 1. Download the `.bin` from [Releases](../../releases), or [build it](#build).
    Keep the stock firmware file for your unit at hand as well.
+   The flash tool is not in the release: get this repository too (green **Code** button >
+   **Download ZIP**), unzip it and put the `.bin` in the folder this README is in. Run the
+   commands below from there.
 2. Switch the unit on with the jog pressed in. The screen stays blank: that is the
    bootloader.
 3. Find the port (`COM12` below, `/dev/ttyACM0` on Linux) and send the file. The dry
@@ -133,13 +136,15 @@ work of others:
 
 - **[DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick)** by Dude Tested and
   Friends. To say thanks: [Buy Me a Coffee](https://buymeacoffee.com/hamradiodude)
-- **eriksalo**, who brought DipStick to the LiteVNA 64
+- **eriksalo**, who brought DipStick to the LiteVNA 64, and **zentrog, pakar, BUSHA,
+  apirkle, Target0815, bburkett52 and larsm71-beep**, who fixed, tested and reported on it
 - **[AetherVNA](https://github.com/aethersdr/AetherVNA)** by the AetherSDR project, the
   hardware layer
 - **[NanoVNA-D](https://github.com/DiSlord/NanoVNA-D)** by DiSlord, from the original
   [NanoVNA](https://github.com/ttrftech/NanoVNA) by edy555
 
-Everyone who helped, and every part with its licence, is listed in
-[README-DipStick.md](README-DipStick.md#credits-and-licenses).
+Everyone else who helped with DipStick, and every part with its licence, is listed in
+[README-DipStick.md](README-DipStick.md#credits-and-licenses). On the unit, the names are
+under Settings > Device > About.
 
 Licence: [GPL v3](LICENSE) or later. Not affiliated with Zeenko.

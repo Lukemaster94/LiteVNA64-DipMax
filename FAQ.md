@@ -1,3 +1,6 @@
+> **This page is from the original project, [HamRadioDude/NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick), and is not about DipMax.**
+> For DipMax see the [README](README.md). Links to releases and issues only work on the original page.
+
 # DipStick FAQ
 
 The questions that come up most in the YouTube comments and in Issues. The
