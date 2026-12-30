@@ -29,8 +29,10 @@ unit. Free, open source, for anyone who feels like trying it.
   on a 64-0.3 and a 64-0.3.3, and stayed blank on a 64-0.3.1. Before you flash, get the
   stock file from 28 February 2022 as well.
   [Details](LITEVNA64/README.md#going-back-to-the-stock-firmware)
-- **LiteVNA 64 only**, hardware revision 2. Not for the LiteVNA 62 or 67, and not
-  for any NanoVNA.
+- **LiteVNA 64 only.** Not for the LiteVNA 62 or 67, and not for any NanoVNA. The unit
+  must report hardware revision 2 over USB: the [dry run](#install) shows it as
+  `hardware revision 0x02`. That is an internal number, not the HW version on the label
+  (such as 64-0.3.3).
 - **Calibrate first.** There are no factory calibrations in it.
 - It is a hobby project without any warranty, and not a certified instrument.
 

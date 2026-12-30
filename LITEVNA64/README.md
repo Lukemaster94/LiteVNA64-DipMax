@@ -27,7 +27,8 @@ calibrate again.
 
 **V0.1 has run on three real units**, labelled HW version 64-0.3.1
 (the port's own test unit, 2026-12-12), 64-0.3.2 and 64-0.3 (2026-12-13). All
-three report hardware revision 2 over USB. Each was flashed through Zeenko's
+three report hardware revision 2 over USB, an internal number that is not the HW version on
+the label. Each was flashed through Zeenko's
 bootloader with `lv_flash.py`, started, showed the DipStick menu, and passed
 the checks under *What to test first* that its owner ran. No measurements were
 compared against another instrument. Expect rough edges, and please report
