@@ -36,14 +36,7 @@ void lcd_set_flip(bool flip);
 #define DT_FLAG_METRES   0x20      // Cable Check in metres (default feet)
 #define DT_FLAG_VF_CUSTOM 0x40     // Cable Check uses a typed velocity factor, not a coax in the list
 #define DT_FLAG_VF_B4    0x80      // custom VF hundredths, bit 4
-#ifdef DT_LITEVNA
-// German texts (LiteVNA only): bit 2 of _reserved[3], the byte the Averaging setting keeps (0xA0 | code; code uses bits 0-1).
-// NOT a bit of DT_CFG_FLAGS: all eight of those are taken (0x10 is the 75 ohm reference). Only valid while the high nibble is 0xA.
-#define DT_LANG_ON       ((config._reserved[3] & 0xF4) == 0xA4)
-#define DT_LANG_TOGGLE() (config._reserved[3] = (uint8_t)(((config._reserved[3] & 0xF0) == 0xA0 ? config._reserved[3] ^ 4 : 0xA4)))
-#define DT_AVG_KEEP()    ((config._reserved[3] & 0xF0) == 0xA0 ? config._reserved[3] & 4 : 0)
-#endif
-#ifdef DT_FLAG_Z75       // every settings bit must have one meaning only (the language once sat on 0x10 = the 75 ohm reference)
+#ifdef DT_FLAG_Z75       // every settings bit must have one meaning only
 _Static_assert((DT_FLAG_ROT_ALT | DT_FLAG_JOG_REV | DT_FLAG_ITU0 | DT_FLAG_IMPORTED | DT_FLAG_METRES | DT_FLAG_VF_CUSTOM | DT_FLAG_VF_B4 | DT_FLAG_Z75)
                == DT_FLAG_ROT_ALT + DT_FLAG_JOG_REV + DT_FLAG_ITU0 + DT_FLAG_IMPORTED + DT_FLAG_METRES + DT_FLAG_VF_CUSTOM + DT_FLAG_VF_B4 + DT_FLAG_Z75,
                "two settings share a flag bit");
@@ -159,7 +152,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu
                                   // 4" V2_2, which builds the 2.0 features (NANOVNA_V2/Makefile DT_FEATURES)
 #endif
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
-#define DT_LITEVNA_VERSION "max46"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
+#define DT_LITEVNA_VERSION "max47"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
 #if defined(DT_FV2)
 #if defined(DT_DEEPVNA)           // DeepVNA 101: its own version number (the same number is in NANOVNA_F_V2/Makefile)
 #undef DT_FV2_VERSION
@@ -211,9 +204,9 @@ enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_ABOUT, S_COUNT, S_BRIGHT = S_COU
 // Cal sets (DT_CAL_SETS, defined at the top): one row for the SD card's calibration sets and the
 // old backup in place of the two rows Back up to SD / Restore from SD.
 #ifdef DT_PORT_EXT
-enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_LANG, S_TOUCH, S_REF, S_ITU, S_AVG, S_EXT, S_SETS, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
+enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_AVG, S_EXT, S_SETS, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
 #else
-enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_LANG, S_TOUCH, S_REF, S_ITU, S_AVG, S_SETS, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
+enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_AVG, S_SETS, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
 #endif
 #elif defined(DT_V2)
 // V2_2: no dimmable backlight, no SD card, no H4 generator chip: those entries
@@ -731,9 +724,6 @@ static void dt_set_keys(const char *a, const char *b, const char *c, const char 
 }
 
 static void dt_apply_rotation(void) {
-#ifdef DT_LITEVNA
-  dt_lang = DT_LANG_ON ? 1 : 0;       // the language rides along: same places as the rotation (start, restore)
-#endif
   lcd_set_rotation((DT_CFG_FLAGS & DT_FLAG_ROT_ALT) ? DT_ROT_PORTRAIT_ALT : DT_ROT_PORTRAIT);
 }
 
@@ -1564,17 +1554,17 @@ static bool dt_match_text(char *out, float f, float r, float x, float z0) {
   bool shunt_first;                                  // true: the shunt part sits across the antenna, the series part toward the radio
   float g = r / (r * r + x * x), b = -x / (r * r + x * x);
   {                                                  // already on the R = z0 circle (one series part cancels X) or on the G = 1/z0 circle (one part across cancels B): one part is enough
-    char *q = out; const char *a = dt_tr("At the antenna: ");
+    char *q = out; const char *a = "At the antenna: ";
     if (fabsf(r - z0) <= 0.02f * z0 && fabsf(x) > 0.02f * z0) {
       while (*a) *q++ = *a++;
       q = (x < 0) ? dt_match_part(q, -x / w, true) : dt_match_part(q, 1.0f / (w * x), false);
-      a = dt_tr(" in series."); while (*a) *q++ = *a++;
+      a = " in series."; while (*a) *q++ = *a++;
       *q = 0; return true;
     }
     if (fabsf(g - 1.0f / z0) <= 0.02f / z0 && fabsf(b) > 0.02f / z0) {
       while (*a) *q++ = *a++;
       q = (b < 0) ? dt_match_part(q, -b / w, false) : dt_match_part(q, 1.0f / (w * b), true);
-      a = dt_tr(" across it."); while (*a) *q++ = *a++;
+      a = " across it."; while (*a) *q++ = *a++;
       *q = 0; return true;
     }
   }
@@ -1590,19 +1580,19 @@ static bool dt_match_text(char *out, float f, float r, float x, float z0) {
   int pick = (xs[0] >= 0 && bp[0] >= 0) ? 0 : (xs[1] >= 0 && bp[1] >= 0) ? 1 : 0;   // coil in series and capacitor across if there is such an answer
   float s = xs[pick], b2 = bp[pick];
   char *p = out;
-  const char *a = dt_tr("At the antenna: ");
+  const char *a = "At the antenna: ";
   if (shunt_first) {
     while (*a) *p++ = *a++;
     if (b2 >= 0) p = dt_match_part(p, b2 / w, false); else p = dt_match_part(p, 1.0f / (w * -b2), true);
-    a = dt_tr(" across it, then "); while (*a) *p++ = *a++;
+    a = " across it, then "; while (*a) *p++ = *a++;
     if (s >= 0) p = dt_match_part(p, s / w, true); else p = dt_match_part(p, 1.0f / (w * -s), false);
-    a = dt_tr(" in series."); while (*a) *p++ = *a++;
+    a = " in series."; while (*a) *p++ = *a++;
   } else {
     while (*a) *p++ = *a++;
     if (s >= 0) p = dt_match_part(p, s / w, true); else p = dt_match_part(p, 1.0f / (w * -s), false);
-    a = dt_tr(" in series, then "); while (*a) *p++ = *a++;
+    a = " in series, then "; while (*a) *p++ = *a++;
     if (b2 >= 0) p = dt_match_part(p, b2 / w, false); else p = dt_match_part(p, 1.0f / (w * -b2), true);
-    a = dt_tr(" across the radio side."); while (*a) *p++ = *a++;
+    a = " across the radio side."; while (*a) *p++ = *a++;
   }
   *p = 0;
   return true;
@@ -1732,9 +1722,9 @@ static const char *dt_ref21_note(float live, float ref) {          // what the m
   float d = live - ref;
   if (!(d == d)) return NULL;
   char *p = t;
-  if (d > -0.05f && d < 0.05f) return dt_tr("Marker: the same as the reference");
+  if (d > -0.05f && d < 0.05f) return "Marker: the same as the reference";
   p = dt_fmt_fixed(p, d < 0 ? -d : d, 1);
-  p = dt_cat(p, d > 0 ? dt_tr(" dB less loss than the reference") : dt_tr(" dB more loss than the reference"));
+  p = dt_cat(p, d > 0 ? " dB less loss than the reference" : " dB more loss than the reference");
   *p = 0;
   return t;
 }
@@ -1827,7 +1817,7 @@ static void dt_build_model(void) {
     M.items[M_CABLE].value = dt_vf_on() ? "Custom" : dt_coax[DT_COAX_IDX].name;
 #ifndef DT_LITEVNA
     { static char cnt[10]; int n = dt_saved_count();
-      if (n) { char *p = dt_fmt_uint(cnt, n); strcpy(p, dt_tr(" saved")); M.items[M_SAVED].value = cnt; }
+      if (n) { char *p = dt_fmt_uint(cnt, n); strcpy(p, " saved"); M.items[M_SAVED].value = cnt; }
       else M.items[M_SAVED].value = "none"; }
 #endif
     M.items[M_SWR].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
@@ -1925,7 +1915,7 @@ static void dt_build_model(void) {
 #endif
     if (ref) {
       static char title[18], lbl[24];          // "COMPARE #65535"
-      strcpy(title, dt_tr("COMPARE #")); dt_fmt_uint(title + strlen(title), ref->seq);
+      strcpy(title, "COMPARE #"); dt_fmt_uint(title + strlen(title), ref->seq);
       M.title = title;
       strcpy(lbl, "was "); dt_saved_text(lbl + 4, ref);
       M.ref_curve = ref->curve; M.ref_n = ref->curve_n; M.ref_f0 = ref->f0; M.ref_f1 = ref->f1; M.ref_label = lbl;
@@ -2078,7 +2068,7 @@ static void dt_build_model(void) {
 #ifdef DT_LITEVNA
     if (dt_pf_nfav()) {                            // the Favourites first: nothing changes for anyone who has none
       static char fav[14];
-      char *t = dt_fmt_uint(fav, (uint32_t)dt_pf_nfav()); strcpy(t, dt_pf_nfav() == 1 ? dt_tr(" band") : dt_tr(" bands"));
+      char *t = dt_fmt_uint(fav, (uint32_t)dt_pf_nfav()); strcpy(t, dt_pf_nfav() == 1 ? " band" : " bands");
       for (int i = M.n_items; i > 0; i--) M.items[i] = M.items[i - 1];       // the Favourites first: the quickest way to your own bands
       M.items[0].label = "Favourites"; M.items[0].value = fav; M.items[0].value_good = M.items[0].value_warn = 0; M.items[0].stars = 0; M.n_items++;
     }
@@ -2284,11 +2274,11 @@ static void dt_build_model(void) {
       M.screen = DT_SCR_LIST; M.title = "SETTINGS";
       for (int g = 0; g < 4; g++) {
         M.items[g].label = gn[g];
-        char *t = dt_fmt_uint(cnt[g], (uint32_t)(dt_set_lo[g + 1] - dt_set_lo[g])); strcpy(t, dt_set_lo[g + 1] - dt_set_lo[g] == 1 ? dt_tr(" setting") : dt_tr(" settings"));
+        char *t = dt_fmt_uint(cnt[g], (uint32_t)(dt_set_lo[g + 1] - dt_set_lo[g])); strcpy(t, dt_set_lo[g + 1] - dt_set_lo[g] == 1 ? " setting" : " settings");
         M.items[g].value = cnt[g];
       }
       M.items[4].label = "Saved Results";
-      { int n = dt_saved_count(); if (n) { char *t = dt_fmt_uint(cnt[4], (uint32_t)n); strcpy(t, dt_tr(" saved")); M.items[4].value = cnt[4]; } else M.items[4].value = "none"; }
+      { int n = dt_saved_count(); if (n) { char *t = dt_fmt_uint(cnt[4], (uint32_t)n); strcpy(t, " saved"); M.items[4].value = cnt[4]; } else M.items[4].value = "none"; }
       M.n_items = 5;
       M.note = U.sel < 4 ? gi[U.sel] : U.sel == 4 ? "Results you saved in Antenna Check, with a name if you like. Lay one over a live sweep to see what changed." : gi[0]; M.note_tight = 1;
       dt_set_keys("MENU", "UP", "DOWN", "OPEN");
@@ -2311,9 +2301,6 @@ static void dt_build_model(void) {
     M.items[S_SCREEN].label = "Screen";             M.items[S_SCREEN].value = (DT_CFG_FLAGS & DT_FLAG_ROT_ALT) ? "Flipped" : "Ports on top";
 #endif
     M.items[S_JOG].label = "Jog direction";         M.items[S_JOG].value = (DT_CFG_FLAGS & DT_FLAG_JOG_REV) ? "Reversed" : "Normal";
-#ifdef DT_LITEVNA
-    M.items[S_LANG].label = "Language";             M.items[S_LANG].value = DT_LANG_ON ? "Deutsch" : "English";
-#endif
 #if defined(DT_FV2) || defined(DT_LITEVNA)      // three crosses, the screen stays upright (the H4 turns to landscape for it)
     M.items[S_TOUCH].label = "Touch calibration";   M.items[S_TOUCH].value = "3 crosses";
 #else
@@ -2400,7 +2387,7 @@ static void dt_build_model(void) {
       if (!U.set_card)  { M.items[i].value = "no card"; M.items[i].value_warn = 9; }
       else if (i < 4)   { M.items[i].value = st == 2 ? "in the unit" : st ? "saved" : "empty"; M.items[i].value_good = st == 2; }
       else if (i == 5)  M.items[i].value = st ? "backup file" : "none";
-      else              { if (st) { char *p = dt_fmt_uint(old, st); strcpy(p, dt_tr(" slots")); M.items[i].value = old; }
+      else              { if (st) { char *p = dt_fmt_uint(old, st); strcpy(p, " slots"); M.items[i].value = old; }
                           else M.items[i].value = "none"; }
     }
     if (U.set_msg && U.sel < 6) { M.items[U.sel].value = U.set_msg; M.items[U.sel].value_warn = (!strcmp(U.set_msg, "no card") || !strcmp(U.set_msg, "no cal in unit") || !strcmp(U.set_msg, "no good cal") || !strcmp(U.set_msg, "write failed") || !strcmp(U.set_msg, "file not good")) ? 9 : 0; }
@@ -2823,7 +2810,7 @@ static void dt_build_model(void) {
       char *t = rl[i]; strcpy(t, dt_bands[U.res_b[i]].name); t += strlen(t); *t++ = ' '; dt_fmt_fx(t, U.res_f[i], 1, 3);
       M.items[i].label = rl[i];
       t = rv[i];
-      if (U.res_r[i] & 0x8000) strcpy(t, dt_tr("Dip")), t += strlen(t);                     // a good match without a resonance: marked as a dip
+      if (U.res_r[i] & 0x8000) strcpy(t, "Dip"), t += strlen(t);                     // a good match without a resonance: marked as a dip
       else { *t++ = 'R'; *t++ = ' '; t = dt_fmt_uint(t, U.res_r[i]); }
       *t++ = ' '; *t++ = ' '; strcpy(t, "SWR "); t += 4;
       dt_fmt_fixed(t, U.res_swr[i] < 9.99f ? U.res_swr[i] : 9.99f, 1);
@@ -2834,14 +2821,14 @@ static void dt_build_model(void) {
     M.n_items = U.res_n;
     if (!U.res_n && !U.multi_busy) { M.items[0].label = U.res_nocal ? "No calibration" : "None found"; M.items[0].value = U.res_nocal ? "CALIBRATE" : NULL; M.items[0].value_warn = U.res_nocal ? 1 : 0; M.n_items = 1; }
     if (!U.res_n && U.multi_busy) { M.items[0].label = "Scanning..."; M.items[0].value = NULL; M.n_items = 1; }
-    if (U.multi_busy) { strcpy(rn, dt_tr("Scanning ")); strcat(rn, dt_bands[U.res_cur].name);
+    if (U.multi_busy) { strcpy(rn, "Scanning "); strcat(rn, dt_bands[U.res_cur].name);
 #ifdef DT_SCAN_BEGIN
-      strcat(rn, dt_tr(". Touch or press to stop."));
+      strcat(rn, ". Touch or press to stop.");
 #else
       strcat(rn, "...");
 #endif
       M.note = rn; }
-    else if (U.res_n && U.res_tot > U.res_n) { char *t = dt_fmt_uint(rn, U.res_n); strcpy(t, dt_tr(" best of ")); t = dt_fmt_uint(t + strlen(t), U.res_tot); strcpy(t, dt_tr(" entries shown. Pick a band to see the rest.")); M.note = rn; }
+    else if (U.res_n && U.res_tot > U.res_n) { char *t = dt_fmt_uint(rn, U.res_n); strcpy(t, " best of "); t = dt_fmt_uint(t + strlen(t), U.res_tot); strcpy(t, " entries shown. Pick a band to see the rest."); M.note = rn; }
     else M.note = U.res_n ? "Reactance zero, band by band. Dip: good match, no resonance. Tap one to check there." : U.res_nocal ? "Tap CALIBRATE: HF all bands, then BACK brings you here." : "No resonance in the calibrated bands.";
     M.note_tight = 1;
     dt_set_keys("BACK", "SCAN", U.res_nocal ? "CAL" : NULL, "OPEN");
@@ -2851,8 +2838,8 @@ static void dt_build_model(void) {
     static char gt[26], pg[60];
     M.screen = DT_SCR_LIST;
     if (U.multi_busy) {                                      // on every page: how far the scan is
-      char *q = gt; strcpy(q, dt_tr("SCANNING ")); q += strlen(q); q = dt_fmt_uint(q, U.fit_done); *q++ = '/'; dt_fmt_uint(q, U.fit_all);
-    } else { strcpy(gt, dt_tr("SCAN: ")); strcpy(gt + strlen(gt), U.fit_grp ? dt_tr(dt_groups[U.fit_grp - 1].name) : dt_tr("ALL")); }   // always says what is scanned
+      char *q = gt; strcpy(q, "SCANNING "); q += strlen(q); q = dt_fmt_uint(q, U.fit_done); *q++ = '/'; dt_fmt_uint(q, U.fit_all);
+    } else { strcpy(gt, "SCAN: "); strcpy(gt + strlen(gt), U.fit_grp ? dt_groups[U.fit_grp - 1].name : "ALL"); }   // always says what is scanned
     M.title = gt;
     int total = U.fit_n + (U.fit_nocal ? 1 : 0), top = U.fit_top;
     if (U.sel < top) top = U.sel;
@@ -2864,7 +2851,7 @@ static void dt_build_model(void) {
       int i = n;
       if (r >= U.fit_n) {                                    // the "not rated" row
         static char nc[20];
-        char *t = dt_fmt_uint(nc, U.fit_nocal); strcpy(t, U.fit_nocal == 1 ? dt_tr(" band not rated") : dt_tr(" bands not rated"));
+        char *t = dt_fmt_uint(nc, U.fit_nocal); strcpy(t, U.fit_nocal == 1 ? " band not rated" : " bands not rated");
         M.items[i].label = nc; M.items[i].value = "CALIBRATE"; M.items[i].value_warn = 1;
         continue;
       }
@@ -2873,7 +2860,7 @@ static void dt_build_model(void) {
       M.items[i].label = id & 0x80 ? dt_svcg_at(0, id & 0x7F)->name : dt_bands[id].name;
       if (U.fit_s[r] == 0xFFFF) { M.items[i].value = "NO CAL"; M.items[i].value_warn = 1; continue; }   // no calibration reaches this service
       float sw = (float)U.fit_s[r] / 100.0f;
-      strcpy(t, dt_tr(dt_swr_word(sw))); t += strlen(t); *t++ = ' ';
+      strcpy(t, dt_swr_word(sw)); t += strlen(t); *t++ = ' ';
       t = dt_fmt_fixed(t, sw < 9.99f ? sw : 9.99f, 2);
       if (!(id & 0x80)) { freq_t lo = dt_band_lo(id); *t++ = ' '; *t++ = '\x80'; *t++ = ' '; dt_fmt_fx(t, lo + (freq_t)U.fit_i[r] * ((dt_band_hi(id) - lo) / 50), 0, 4); }
       else *t = 0;
@@ -2884,8 +2871,8 @@ static void dt_build_model(void) {
     M.n_items = n; M.sel = (uint8_t)(U.sel - top);
     if (U.multi_busy) M.note = DT_SCANNING_NOTE;
     else if (total > DT_FIT_WIN) {                           // more rows than fit: say which, and how to reach the rest
-      strcpy(pg, dt_tr("Done: ")); char *q = dt_fmt_uint(pg + strlen(pg), top + 1); *q++ = '-'; q = dt_fmt_uint(q, top + n); strcpy(q, dt_tr(" of ")); q += strlen(q); q = dt_fmt_uint(q, total);
-      strcpy(q, dt_tr(". PAGE or the jog shows more.")); M.note = pg;
+      strcpy(pg, "Done: "); char *q = dt_fmt_uint(pg + strlen(pg), top + 1); *q++ = '-'; q = dt_fmt_uint(q, top + n); strcpy(q, " of "); q += strlen(q); q = dt_fmt_uint(q, total);
+      strcpy(q, ". PAGE or the jog shows more."); M.note = pg;
     }
     else M.note = U.fit_n ? "A good SWR means matched, not that it radiates well. GROUP: HF, VHF/UHF, LoRa or other." : "No calibrated band yet: calibrate first.";
     M.note_tight = 1;
@@ -2903,7 +2890,7 @@ static void dt_build_model(void) {
       for (int i = 0; i < n; i++) {
         int g = dt_svcgrp_at(i);
         M.items[i].label = dt_svc_grp[g];
-        char *t = dt_fmt_uint(fr[i], (uint32_t)dt_svcg_n(g)); strcpy(t, dt_tr(" listed")); M.items[i].value = fr[i];
+        char *t = dt_fmt_uint(fr[i], (uint32_t)dt_svcg_n(g)); strcpy(t, " listed"); M.items[i].value = fr[i];
       }
       M.note = "Pick a group. Your country: change it in Settings > Country / region. Only what was checked at a source is listed.";
     } else {
@@ -5171,10 +5158,10 @@ static int dt_export_sd(int what) {                        // what 0: S11 (.S1P 
 static void dt_export_result(int n, int what) {            // the line under the curve: the file name, or what is wrong
   static char t[40];
   if (n == 1) {
-    char *p = dt_exp_str(t, dt_tr("Saved EXP"));
+    char *p = dt_exp_str(t, "Saved EXP");
     *p++ = (char)('0' + (dt_exp_n / 1000) % 10); *p++ = (char)('0' + (dt_exp_n / 100) % 10);
     *p++ = (char)('0' + (dt_exp_n / 10) % 10);   *p++ = (char)('0' + dt_exp_n % 10);
-    p = dt_exp_str(p, what ? dt_tr("L.CSV to SD") : dt_tr(".S1P + .CSV to SD"));
+    p = dt_exp_str(p, what ? "L.CSV to SD" : ".S1P + .CSV to SD");
     *p = 0;
     U.exp_msg = t;
   } else U.exp_msg = n == 0 ? "Nothing to save yet" : n == -1 ? "No SD card in the slot" : n == -3 ? "Sweep not finished, try again" : "The card did not take it";
@@ -5438,7 +5425,7 @@ static void dt_sets_key(int k) {
     int n = dt_sets_save(s);
     if (n < 0) U.set_msg = "no card";
     else if (!n) U.set_msg = "no cal in unit";
-    else { char *p = dt_fmt_uint(msg, n); strcpy(p, dt_tr(" saved")); U.set_msg = msg; }
+    else { char *p = dt_fmt_uint(msg, n); strcpy(p, " saved"); U.set_msg = msg; }
   } else {
     if (!U.set_state[s]) { U.set_arm = 0; U.set_msg = s == 4 ? "none" : "empty"; return; }
     if (U.set_arm != 2) { U.set_arm = 2; U.set_msg = NULL; return; }
@@ -5446,7 +5433,7 @@ static void dt_sets_key(int k) {
     int n = s == 4 ? dt_sd_restore(0) : dt_sets_load(s);
     if (n < 0) U.set_msg = "no card";
     else if (!n) U.set_msg = "no good cal";
-    else { char *p = dt_fmt_uint(msg, n); strcpy(p, dt_tr(" loaded")); U.set_msg = msg; }
+    else { char *p = dt_fmt_uint(msg, n); strcpy(p, " loaded"); U.set_msg = msg; }
   }
   dt_sets_scan();
 }
@@ -5956,9 +5943,6 @@ static void dt_select(void) {
                      break;
       case S_SCREEN: DT_CFG_FLAGS ^= DT_FLAG_ROT_ALT; dt_apply_rotation(); break;
       case S_JOG:    DT_CFG_FLAGS ^= DT_FLAG_JOG_REV; break;
-#ifdef DT_LITEVNA
-      case S_LANG:   DT_LANG_TOGGLE(); dt_lang = DT_LANG_ON ? 1 : 0; break;
-#endif
       case S_TOUCH:  dt_touch_calibrate(); break;
       case S_REF:    DT_CFG_FLAGS ^= DT_FLAG_Z75; break;
 #ifdef DT_PORT_EXT
@@ -5990,13 +5974,13 @@ static void dt_select(void) {
         return;
 #ifdef DT_CAL_SETS
       case S_AVG: { unsigned n = DT_AVG_N; n = n >= 8 ? 1 : n * 2;      // off, 2, 4, 8 and round again; the average starts over
-                    config._reserved[3] = (uint8_t)(0xA0 | DT_AVG_KEEP() | (n == 8 ? 3 : n == 4 ? 2 : n == 2 ? 1 : 0)); dt_avg_have = 0; break; }
+                    config._reserved[3] = (uint8_t)(0xA0 | (n == 8 ? 3 : n == 4 ? 2 : n == 2 ? 1 : 0)); dt_avg_have = 0; break; }
       case S_SETS:    dt_sets_open(); return;
 #else
-      case S_BACKUP:  U.sd_armed = 0; { int n = dt_sd_backup(); dt_sd_result(n, dt_tr(" saved")); } U.dirty = true; return;
+      case S_BACKUP:  U.sd_armed = 0; { int n = dt_sd_backup(); dt_sd_result(n, " saved"); } U.dirty = true; return;
       case S_RESTORE:
         if (!U.sd_armed) { U.sd_armed = 1; U.sd_msg = NULL; U.dirty = true; return; }   // first press asks
-        U.sd_armed = 0; { int n = dt_sd_restore(0); dt_sd_result(n, dt_tr(" restored")); } U.dirty = true; return;
+        U.sd_armed = 0; { int n = dt_sd_restore(0); dt_sd_result(n, " restored"); } U.dirty = true; return;
 #endif
       case S_ABOUT:  dt_go(V_ABOUT, 0); return;
     }

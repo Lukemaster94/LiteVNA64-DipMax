@@ -15,7 +15,7 @@ Contributions to the original are made from the separate fork, never from this r
 - The image must end 4 KB below 0x08040000 (`LITEVNA64/link.ld` checks it). Never relax that limit: a longer file did not arrive whole on a unit.
 - Never write below 0x08004000 (Zeenko's bootloader).
 - Do not change the layout of saved settings or calibrations without a new version check.
-- `vna_modules/dt_lang.inc` is generated. Texts without a German entry are shown in English.
+- DipMax is in English only. Do not add a second language: the flash has no room for it.
 - Keep every copyright header and credit. Never present DipMax as official.
 
 ## New version

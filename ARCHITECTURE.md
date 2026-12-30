@@ -11,7 +11,7 @@
 | `vna_modules/dt_ui.c` | What the unit does: views, keys, measurements. Fills the model |
 | `vna_modules/dt_analyzer.c` | The calculations behind the readings |
 | `vna_modules/dt_screens.c` | Draws the model. Knows nothing about the hardware |
-| `vna_modules/dt_gfx.c`, `dt_fonts.c`, `dt_lang.inc` | Drawing, fonts, German texts |
+| `vna_modules/dt_gfx.c`, `dt_fonts.c` | Drawing, fonts |
 | `tools/sim/` | Runs the real UI code on a PC with a simulated antenna, touch and card |
 
 A reading goes: signal source and sampling (`aether/vna.c`) > `board.c` > calibration (`dipstick.c`) >

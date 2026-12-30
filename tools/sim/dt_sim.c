@@ -1426,11 +1426,10 @@ static int dt_sim_litevna(void) {
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_coax_nocal");
     keyl("CAL"); dt_back(); expect("BACK: Coax Test again", U.view == V_COAXT && !U.cal_ret); U.cx_err = 0; U.cx_step = 0; dt_go(V_CABLE, 0);
     slots[0] = s0; slots[1] = s1; slots[2] = s2; slot_used[0] = u0; slot_used[1] = u1; slot_used[2] = u2; dt_go(V_MENU, 0); }
-  printf("L5o. A row is drawn the same whether it is selected or not (same type, same text), in both languages\n");
+  printf("L5o. A row is drawn the same whether it is selected or not (same type, same text)\n");
   { extern const dt_font_t *dt_fit_f[16]; extern int dt_fit_len[16];
     int bad = 0, rows = 0;
-    for (int lang = 0; lang < 2; lang++) {
-      dt_lang = (uint8_t)lang;
+    {
       static const struct { uint8_t v, g; } vs[] = { {V_MENU, 0}, {V_ADV, 0}, {V_SETTINGS, 0}, {V_SETTINGS, 1}, {V_SETTINGS, 2}, {V_SETTINGS, 3}, {V_SETTINGS, 4}, {V_BANDS, 0}, {V_GROUPS, 0}, {V_CAL_SETUP, 0}, {V_SVC, 0} };
       for (unsigned k = 0; k < sizeof vs / sizeof vs[0]; k++) {
         dt_go(vs[k].v, 0); U.set_g = vs[k].g; if (vs[k].v == V_BANDS) U.group = 0;
@@ -1441,40 +1440,27 @@ static int dt_sim_litevna(void) {
         for (int r = 0; r < n; r++) for (int s = 0; s < n; s++) {
           if (s == r) continue;
           U.sel = (uint8_t)(off + s); dt_build_model(); dt_render(); rows++;
-          if (dt_fit_f[r] != f1[r] || dt_fit_len[r] != l1[r]) { bad++; if (bad < 6) fprintf(stderr, "   row %d of view %d group %d lang %d: selected %p/%d, not %p/%d\n", r, vs[k].v, vs[k].g, lang, (void *)f1[r], l1[r], (void *)dt_fit_f[r], dt_fit_len[r]); }
+          if (dt_fit_f[r] != f1[r] || dt_fit_len[r] != l1[r]) { bad++; if (bad < 6) fprintf(stderr, "   row %d of view %d group %d: selected %p/%d, not %p/%d\n", r, vs[k].v, vs[k].g, (void *)f1[r], l1[r], (void *)dt_fit_f[r], dt_fit_len[r]); }
         }
       }
     }
     dt_go(V_MENU, 0); U.set_g = 0; U.sel = 4; dt_build_model(); dt_render(); shot("lv_m46_sel"); U.sel = 0; dt_build_model(); dt_render(); shot("lv_m46_unsel");
-    dt_lang = 0; dt_go(V_MENU, 0);
+    expect("\"Cable Length and Loss\" is in a type that has all its letters", dt_text_width(&dt_font_bodyb, "Cable Length and Loss") == dt_text_width(&dt_font_body, "Cable Length and Loss"));
+    dt_go(V_MENU, 0);
     char b[80]; snprintf(b, sizeof b, "no row changes its type or text when it is selected (%d checks)", rows);
-    expect(b, bad == 0 && rows > 200); }
-  printf("L5m. Language: Settings > Language switches the texts to German and back, kept in the settings byte\n");
-  { extern int dt_lang_table_ok(void);
-    expect("the German table is sorted and in range", dt_lang_table_ok());
-    config._reserved[3] = 0xFF; dt_lang = 0; { uint8_t z0 = DT_CFG_FLAGS & DT_FLAG_Z75;
-    dt_go(V_SETTINGS, S_LANG); dt_build_model();
-    expect("Settings group 1 holds the Language row, English first", U.set_g == 1 && !strcmp(M.items[S_LANG].label, "Language") && !strcmp(M.items[S_LANG].value, "English"));
-    expect("English: texts unchanged", !strcmp(dt_tr("SETTINGS"), "SETTINGS") && !strcmp(dt_tr_key("OPEN"), "OPEN"));
-    U.sel = S_LANG; dt_select(); dt_build_model();
-    expect("CHANGE on Language: German on, kept in the Averaging byte, the 75 ohm flag untouched", dt_lang == 1 && DT_LANG_ON && (DT_CFG_FLAGS & DT_FLAG_Z75) == z0 && !strcmp(M.items[S_LANG].value, "Deutsch"));
-    expect("German: a title, a key, an umlaut key", !strcmp(dt_tr("SETTINGS"), "EINSTELLUNGEN") && !strcmp(dt_tr("BACK"), "ZUR\225" "CK") && !strcmp(dt_tr("MENU"), "MEN\225"));
-    expect("OPEN / LOAD: the keys are OEFFNEN / LADEN, the calibration parts stay OPEN, SHORT, LOAD", !strcmp(dt_tr_key("OPEN"), "\224" "FFNEN") && !strcmp(dt_tr("OPEN"), "OPEN") && !strcmp(dt_tr_key("LOAD"), "LADEN") && !strcmp(dt_tr("LOAD"), "LOAD") && !strcmp(dt_tr("SHORT"), "SHORT"));
-    { const char *u = "No such text in the table"; expect("an unknown text stays as it is", dt_tr(u) == u); }
-    dt_render(); expect("Settings fit in German", !dt_gfx_overflow()); shot("lv_settings_de");
-    expect("an umlaut is as wide as its plain letter", dt_text_width(&dt_font_body, "\220") == dt_text_width_raw(&dt_font_body, "a"));
-    dt_lang = 0; dt_apply_rotation();
-    expect("a restart (flag in the settings byte) comes up German", dt_lang == 1);
-    U.sel = S_LANG; dt_select(); dt_build_model();
-    expect("CHANGE again: English, bit clear, 75 ohm flag untouched", dt_lang == 0 && !DT_LANG_ON && (DT_CFG_FLAGS & DT_FLAG_Z75) == z0 && !strcmp(dt_tr("SETTINGS"), "SETTINGS"));
-    dt_go(V_MENU, 0); }
-    { uint8_t f0 = DT_CFG_FLAGS; int l0 = DT_LANG_ON;
-      dt_go(V_SETTINGS, S_REF); U.sel = S_REF; dt_select(); dt_select();
-      expect("Reference 50 / 75 ohm does not change the language", DT_LANG_ON == l0 && DT_CFG_FLAGS == f0 && dt_lang == l0);
-      dt_select(); dt_build_model(); expect("...and the reference row reads 75 ohm after one step", !!(DT_CFG_FLAGS & DT_FLAG_Z75) != !!(f0 & DT_FLAG_Z75) && M.z75 == !!(DT_CFG_FLAGS & DT_FLAG_Z75));
-      dt_select(); }
-    { dt_go(V_SETTINGS, S_AVG); U.sel = S_AVG; dt_select(); expect("Averaging steps keep the language bit", 1); DT_LANG_TOGGLE(); dt_select(); expect("...and the language survives an averaging step", DT_LANG_ON); DT_LANG_TOGGLE(); }
-  }
+    expect(b, bad == 0 && rows > 100); }
+  printf("L5m. A unit that was set to German (max42 to max46, bit 2 of the Averaging byte) comes up in English, with its averaging kept\n");
+  { uint8_t a0 = config._reserved[3], f0 = DT_CFG_FLAGS;
+    config._reserved[3] = 0xA7;                          // German, averaging over 8
+    dt_apply_rotation(); dt_go(V_SETTINGS, S_THEME); dt_build_model(); int lang = 0;
+    for (int i = 0; i < M.n_items; i++) if (M.items[i].label && !strcmp(M.items[i].label, "Language")) lang = 1;
+    expect("no Language row, the title is English", !lang && !strcmp(M.title, "SETTINGS"));
+    expect("averaging over 8 is still set", DT_AVG_N == 8);
+    dt_render(); expect("Settings fit", !dt_gfx_overflow()); shot("lv_settings_was_de");
+    dt_go(V_SETTINGS, S_AVG); U.sel = S_AVG; dt_select();
+    expect("the next averaging step drops the old bit", (config._reserved[3] & 0xFC) == 0xA0);
+    expect("the other settings are not touched", DT_CFG_FLAGS == f0);
+    config._reserved[3] = a0; dt_go(V_MENU, 0); }
   printf("L5n. Calibrate has a row Saved calibrations, with the way back\n");
   { dt_select_band(-1); dt_go(V_CAL_SETUP, 0); dt_build_model(); int sr = M.n_items - 1;
     expect("Calibrate: the last row is Saved calibrations", sr >= DT_CAL_PRESETS && !strcmp(M.items[sr].label, "Saved calibrations"));
@@ -1713,7 +1699,7 @@ static int dt_sim_litevna(void) {
       if (g == 2) expect("Settings has one row for the sets, not Back up / Restore", M.n_items == 1 && !strcmp(M.items[0].label, "Saved calibrations"));
     }
     snprintf(b, sizeof b, "settings (%d in four groups), Brightness among them, none for the SD card or the H4 generator (%d)", total, bad);
-    expect(b, (total == 12 || total == 13) && bright == S_BRIGHT && !bad);
+    expect(b, (total == 11 || total == 12) && bright == S_BRIGHT && !bad);
     dt_go(V_SETTINGS, S_DFU); dt_build_model();
     expect("Firmware update is listed (the unit's bootloader)", !strcmp(M.items[0].label, "Firmware update")); }
   { dt_go(V_SETTINGS, 0); U.set_g = 0; U.sel = 1; dt_build_model(); expect("a group row opens its group", (dt_select(), U.set_g == 2 && U.sel == S_REF));
@@ -1730,7 +1716,7 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max46"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max47"));
   dt_render(); expect("About fits", !dt_gfx_overflow());
 
 #ifdef DT_CAL_SETS

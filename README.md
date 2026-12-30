@@ -38,7 +38,6 @@ unit. Free, open source, for anyone who feels like trying it.
 - The THRU step does not warn when a reading was clipped, weak or missing. Check
   afterwards that Loss / Gain reads close to 0 dB with the same cable.
 - Find Cable Fault has not been tried with a long cable.
-- In German, a few texts are still in English.
 
 ## What is in it
 
@@ -59,7 +58,7 @@ unit. Free, open source, for anyone who feels like trying it.
 
 **On the unit**
 - Screenshots, results and backups on the microSD card, several calibration sets
-- English and German, themes PURPLE, NIGHT and PHOSPHOR
+- Themes PURPLE, NIGHT and PHOSPHOR
 
 ## Install
 
@@ -72,8 +71,8 @@ You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 3. Find the port (`COM12` below, `/dev/ttyACM0` on Linux) and send the file. The dry
    run only checks:
    ```
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max46.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max46.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max47.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max47.bin
    ```
 4. The unit restarts into DipMax. Keep your hands off the jog while it does.
 5. Calibrate, then measure.
@@ -115,12 +114,3 @@ Everyone who helped, and every part with its licence, is listed in
 [README-DipStick.md](README-DipStick.md#credits-and-licenses).
 
 Licence: [GPL v3](LICENSE) or later. Not affiliated with Zeenko.
-
----
-
-**Auf Deutsch:** DipMax ist meine eigene, inoffizielle DipStick-Version für das
-LiteVNA 64. Das Gerät lässt sich auf Deutsch umstellen: *Settings > Display and
-controls > Language*. **Achtung:** Getestet ist DipMax nur auf einem Gerät mit
-Hardware 64-0.3.3. Der Weg zurück zur Original-Firmware 1.4.10 hat auf einem 64-0.3.1 nicht
-geklappt: Halte dort die ältere Datei vom 28.02.2022 bereit. Fehler bitte [hier melden](../../issues),
-nicht beim Original.
