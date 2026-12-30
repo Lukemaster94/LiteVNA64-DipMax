@@ -35,8 +35,8 @@ unit. Free, open source, for anyone who feels like trying it.
 
 **Known limits**
 
-- The THRU step does not warn when a reading was clipped, weak or missing. Check
-  afterwards that Loss / Gain reads close to 0 dB with the same cable.
+- After the THRU step, check that Loss / Gain reads close to 0 dB with the same cable. If
+  the step says CLIPPED OR WEAK READING, check the cable and measure again.
 - Find Cable Fault has not been tried with a long cable.
 
 ## What is in it

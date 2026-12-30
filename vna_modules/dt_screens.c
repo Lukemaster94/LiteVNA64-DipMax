@@ -1357,7 +1357,8 @@ static void build_cal_step(const dt_model_t *m) {
     else if (cur && m->cal_warn)
 #ifdef DT_S21
 #ifdef DT_LITEVNA
-      dt_text(DT_W - 14, y + (rh - dt_font_body.height) / 2, &dt_font_body, T->bad, DT_RIGHT, m->cal_thru ? "no signal" : "check part");
+      dt_text(DT_W - 14, y + (rh - dt_font_body.height) / 2, &dt_font_body, T->bad, DT_RIGHT,
+              !m->cal_thru ? "check part" : m->cal_warn == 8 ? "not read" : m->cal_warn == 9 ? "check it" : "no signal");
 #else
       dt_text(DT_W - 14, y + (rh - dt_font_small.height) / 2, &dt_font_small, T->bad, DT_RIGHT, m->cal_thru ? "no signal" : "check part");
 #endif
@@ -1401,6 +1402,14 @@ static void build_cal_step(const dt_model_t *m) {
       dt_poly(t, 3, T->bad);
       dt_rect(27, y + 8, 2, 7, T->bg);
       dt_rect(27, y + 17, 2, 2, T->bg);
+#ifdef DT_LITEVNA
+      if (m->cal_warn == 8 || m->cal_warn == 9) {     // a point not read (nothing is kept), or read clipped or weak (USE IT keeps it)
+        dt_text(50, y - 2, &dt_font_bodyb, T->bad, DT_LEFT, m->cal_warn == 8 ? "A POINT WAS NOT READ" : "CLIPPED OR WEAK READING");
+        dt_text(50, y + 16, &dt_font_body, T->para, DT_LEFT, m->cal_warn == 8 ? "Nothing was kept. Measure again." : "Use it, or measure again.");
+        soft_keys(m);
+        return;
+      }
+#endif
       dt_text(50, y - 2, &dt_font_bodyb, T->bad, DT_LEFT, "PORT 2 HEARS NOTHING");
       p = cat(b, "Put the cable on both ports, or "); p = cat(p, m->keys[0] ? m->keys[0] : "SKIP"); cat(p, ".");   // SKIP, or BACK to a PORT 2 screen
       dt_text(50, y + 16, &dt_font_body, T->para, DT_LEFT, dt_strdup(b));

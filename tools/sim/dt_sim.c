@@ -469,7 +469,14 @@ static void sim_sweep(void) {
     measured[1][i][0] = creal(t); measured[1][i][1] = cimag(t);
   }
 }
+#ifdef DT_LITEVNA
+static uint16_t thru_unread, thru_warned;            // as LITEVNA64/dipstick.c
+static uint16_t sim_unread, sim_warned;              // what the next THRU sweep is to see
+#endif
 static void cal_collect(int type) {
+#ifdef DT_LITEVNA
+  if (type == CAL_THRU) { thru_unread = sim_unread; thru_warned = sim_warned; }
+#endif
   if (cal_frequency0 != frequency0 || cal_frequency1 != frequency1 || cal_sweep_points != sweep_points) {
     cal_status = 0; cal_frequency0 = frequency0; cal_frequency1 = frequency1; cal_sweep_points = sweep_points;
   }
@@ -1461,6 +1468,22 @@ static int dt_sim_litevna(void) {
     expect("the next averaging step drops the old bit", (config._reserved[3] & 0xFC) == 0xA0);
     expect("the other settings are not touched", DT_CFG_FLAGS == f0);
     config._reserved[3] = a0; dt_go(V_MENU, 0); }
+  printf("L5p. The THRU step says so when a point was clipped or weak, and fails when one was not read (#462)\n");
+  { static properties_t s0; s0 = slots[0]; int u0 = slot_used[0], bnd = dt_band;
+#define THRU_STEP() do { slots[0]._cal_status = (uint16_t)(CALSTAT_LOAD | CALSTAT_ES | CALSTAT_ER | CALSTAT_APPLY); dt_go(V_CAL_STEP, 0); U.thru_slot = 0; U.thru_ret = 0; dt_thru_arm(); U.cal_step = 3; U.cal_done = 7; U.cal_warn = 0; U.cal_busy = 0; dt_build_model(); } while (0)
+    dt_cal_begin(0); attached = PART_OPEN; cal_collect(CAL_OPEN); attached = PART_SHORT; cal_collect(CAL_SHORT); attached = PART_LOAD; cal_collect(CAL_LOAD); cal_done(); caldata_save(0);
+    attached = PART_THRU; THRU_STEP(); sim_unread = 1; dt_cal_measure(); dt_build_model();
+    expect("a point not read: the step fails, nothing is kept", U.view == V_CAL_STEP && U.cal_step == 3 && U.cal_warn == 8 && !(slots[0]._cal_status & CALSTAT_ET) && !strcmp(M.keys[1], "MEASURE AGAIN"));
+    dt_render(); expect("...it fits", !dt_gfx_overflow()); shot("lv_thru_not_read");
+    sim_unread = 0; sim_warned = 3; dt_cal_measure(); dt_build_model();
+    expect("a clipped point: SKIP, USE IT, MEASURE AGAIN, not stored yet", U.cal_step == 3 && U.cal_warn == 9 && !(slots[0]._cal_status & CALSTAT_ET) && !strcmp(M.keys[1], "USE IT") && !strcmp(M.keys[2], "MEASURE AGAIN"));
+    dt_render(); expect("...it fits", !dt_gfx_overflow()); shot("lv_thru_clipped");
+    dt_key(1); expect("USE IT stores the reading", U.view == V_CAL_DONE && (slots[0]._cal_status & CALSTAT_ET) && !U.cal_save_bad);
+    THRU_STEP(); dt_cal_measure(); dt_key(0); expect("SKIP after the warning keeps the calibration as it was", U.view == V_CAL_DONE && !(slots[0]._cal_status & CALSTAT_ET));
+    THRU_STEP(); dt_cal_measure(); sim_warned = 0; dt_key(2); expect("MEASURE AGAIN with a clean reading stores it", U.view == V_CAL_DONE && (slots[0]._cal_status & CALSTAT_ET));
+    THRU_STEP(); sim_unread = 1; dt_cal_measure(); sim_unread = 0; { int as = thru_auto_skip; thru_auto_skip = 0; push(); thru_auto_skip = as; }
+    expect("a jog push after \"not read\" measures the THRU again, not the OPEN", U.view == V_CAL_DONE && (slots[0]._cal_status & CALSTAT_ET));
+    slots[0] = s0; slot_used[0] = u0; attached = PART_ANTENNA; dt_select_band(bnd); dt_go(V_MENU, 0); }
   printf("L5n. Calibrate has a row Saved calibrations, with the way back\n");
   { dt_select_band(-1); dt_go(V_CAL_SETUP, 0); dt_build_model(); int sr = M.n_items - 1;
     expect("Calibrate: the last row is Saved calibrations", sr >= DT_CAL_PRESETS && !strcmp(M.items[sr].label, "Saved calibrations"));

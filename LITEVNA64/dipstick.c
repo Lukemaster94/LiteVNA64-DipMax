@@ -389,6 +389,9 @@ static void cal_term(int k, int i, float t, float out[2]) {
 // which is 1 / (the bare cable's reading).
 static bool sweep_s21_raw;                  // cal_collect(CAL_THRU): PORT 2 as the receiver reads it
 static bool sweep_wants_s21(void);          // a PORT 2 screen is open (below, after dt_ui.c)
+// What the THRU step's sweep saw: points that could not be read at all (after three tries), and points
+// that were read with a warning (clipped, weak reference, lost samples). dt_thru_measure() looks at them.
+static uint16_t thru_unread, thru_warned;
 #endif
 
 // Multi-band scan: a new touch or jog press (after the one that started it was let go) stops it.
@@ -467,6 +470,10 @@ static bool sweep_inner(bool break_on_operation) {
       for (int retry = 0; ok < 0 && retry < 2; retry++) {
         if (break_on_operation) { input_poll(); if (operation_requested) return false; }   // a press ends the sweep between the tries too
         ok = lv_measure_s11_s21(f, &d[0], &d[1], &th[0], &th[1]);
+      }
+      if (sweep_s21_raw) {                                // the THRU step is stored, so dt_thru_measure() is told
+        if (ok < 0) thru_unread++;
+        else if (ok & (LV_WARN_CLIP | LV_WARN_WEAKREF | LV_WARN_LOST)) thru_warned++;
       }
       if (ok < 0) { th[0] = last21[0]; th[1] = last21[1]; }   // no reading: the point before it, as for S11 below
       else { last21[0] = th[0]; last21[1] = th[1]; }
