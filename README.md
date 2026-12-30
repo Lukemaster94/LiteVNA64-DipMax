@@ -1,7 +1,8 @@
 # LiteVNA64 DipMax
 
 Unofficial, maxed-out [DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick)
-firmware for the **LiteVNA 64** (4" touch screen).
+firmware for the **LiteVNA 64** (4" touch screen), by
+[Lukemaster94](https://github.com/Lukemaster94).
 
 DipStick turns the analyzer into an antenna tester: pick a band, read one big
 number. DipMax is my own version of it, with everything I wanted to have on the
@@ -100,7 +101,8 @@ builds for other analyzers. Only the LiteVNA 64 build is maintained here.
 
 ## Credits
 
-DipMax stands on the work of others:
+DipMax is made by [Lukemaster94](https://github.com/Lukemaster94). It stands on the
+work of others:
 
 - **[DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick)** by Dude Tested and
   Friends. To say thanks: [Buy Me a Coffee](https://buymeacoffee.com/hamradiodude)

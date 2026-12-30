@@ -1605,7 +1605,7 @@ static void build_about(const dt_model_t *m) {
 #endif
 #ifdef DT_V2
 #ifdef DT_LITEVNA
-  dt_text(92, 73, &dt_font_small, T->accent_text, DT_LEFT, "Based on DipStick");  // the next line names whose; regular font: the bold 11 px one would cost 3 KB
+  dt_text(92, 71, &dt_font_body, T->accent_text, DT_LEFT, "by Lukemaster94");       // DipMax; the next line names whose work it stands on
 #else
   dt_text(92, 73, &dt_font_smallb, T->accent_text, DT_LEFT, "Community built");    // for everyone who tests, reports and sends code
 #endif
@@ -1617,7 +1617,11 @@ static void build_about(const dt_model_t *m) {
 #if !defined(DT_V2) || defined(DT_LITEVNA)
   if (m->build) dt_text(DT_W - 14, 73, &dt_font_small, T->muted, DT_RIGHT, m->build);
 #endif
+#ifdef DT_LITEVNA
+  dt_text(92, 89, &dt_font_small, T->text, DT_LEFT, "From DipStick by Dude Tested and Friends");
+#else
   dt_text(92, 87, &dt_font_body, T->text, DT_LEFT, "by Dude Tested and Friends");
+#endif
   dt_text(92, 104, &dt_font_small, T->muted, DT_LEFT, m->version ? m->version : "");
   int y = 120;
 #endif
