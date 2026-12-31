@@ -125,6 +125,8 @@ some units it needs an older stock file.
    python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin --dry-run
    python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin
    ```
+   The [installer page](https://lukemaster94.github.io/LiteVNA64-DipMax/) sends the same bytes from Chrome, Edge or
+   Firefox, with the same checks. It has only run with a pretend unit so far.
    Any other tool that speaks the NanoVNA V2 update protocol should do as well.
 4. The unit restarts by itself into DipStick.
 
@@ -203,7 +205,9 @@ file (`bmp.c`, `shot.c`). The console command `shot` does the same.
 A serial port (it reports itself as AetherVNA's, since that name is unchanged).
 `help` lists the commands: `version`, `capture` (the screen as text, in the
 format AetherVNA's `host/screenshot.py` turns into a PNG), `erase`,
-`bootloader`, `reset`. AetherVNA's measurement commands are not here: for
+`bootloader`, `reset`. The [live monitor](https://lukemaster94.github.io/LiteVNA64-DipMax/#monitor) on the installer
+page uses `capture` to show the unit's screen in the browser. The console answers between two sweeps, so a
+new picture can take a few seconds. AetherVNA's measurement commands are not here: for
 those, run AetherVNA itself.
 
 ## Building

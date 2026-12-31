@@ -14,6 +14,9 @@ unit. Free, open source, for anyone who feels like trying it.
 
 *Pictures from the PC simulator, with made-up readings.*
 
+**[Try it in your browser](https://lukemaster94.github.io/LiteVNA64-DipMax/#try)**: DipMax's own screens and menus, with made-up readings.
+No unit needed.
+
 > **Not the official DipStick.** DipMax is not made, tested or supported by Dude
 > Tested. Please report DipMax bugs [here](../../issues), never to the original
 > project. For the official firmware, go to
@@ -84,16 +87,28 @@ installed the same way, but calibrate again after a change.
 - Coil / Capacitor: what a part is worth
 - Loss / Gain, Filter Check and Choke Check through PORT 2
 
+**On the computer**
+- [Live monitor](https://lukemaster94.github.io/LiteVNA64-DipMax/#monitor): the unit's screen on the web page, over USB. New, not yet tried
+  with a real unit
+
 **On the unit**
 - Screenshots, results and backups on the microSD card, several calibration sets
 - Themes PURPLE, NIGHT and PHOSPHOR
 
 ## Install
 
-**From the browser** (new, still being tested on a real unit): open <https://lukemaster94.github.io/LiteVNA64-DipMax/> on a computer in a current
-Chrome, Edge or Firefox and follow the steps.
+Read [this](#read-this-before-you-flash) first. Both ways send the same file to the unit's own bootloader.
 
-**With Python:** you need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
+### From the browser
+
+Open **<https://lukemaster94.github.io/LiteVNA64-DipMax/>** on a computer in a current Chrome, Edge or Firefox
+and follow the steps. Nothing to download or install. On Linux your account must be in the group `dialout`.
+
+This way is new and has only run with a pretend unit so far. If you want the tested way, use Python.
+
+### With Python
+
+You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 
 1. Download the `.bin` from [Releases](../../releases), or [build it](#build).
    Keep the stock firmware file for your unit at hand as well.
