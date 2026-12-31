@@ -91,7 +91,7 @@ installed the same way, but calibrate again after a change.
 
 **On the computer**
 - [Live control](https://lukemaster94.github.io/LiteVNA64-DipMax/#monitor): see and operate the unit on the web page, over USB. Needs max53 or
-  newer, which the web page installs. Older versions only show their screen. New, not yet tried with a real unit
+  newer, which the web page installs. Older versions only show their screen
 
 **On the unit**
 - Screenshots, results and backups on the microSD card, several calibration sets
@@ -107,8 +107,8 @@ Open **<https://lukemaster94.github.io/LiteVNA64-DipMax/>** on a computer in a c
 and follow the steps. Nothing to download or install. On Linux your account must be in the group `dialout`.
 
 The page has a version history to pick from, back to max48, and you can switch between them at any time. It starts with
-max53, a test version that has not run on a real unit yet. The last version tested on a unit is max50. The page itself
-has only run with a pretend unit so far. If you want the tested way, use Python.
+max53, which was installed and operated from the page on one real unit (64-0.3.3). Measurements were last checked on
+that unit with max50 and older.
 
 ### With Python
 

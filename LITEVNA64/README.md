@@ -20,9 +20,9 @@ the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
 [issue #25](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/25).
 
-**The source here is max53, which has only run in the PC simulator. The web page installs it. The released version, tested on a unit, is max50.**
+**The source here is max53. The web page installs it, and it has been installed and operated from there on one unit. The released version is max50.**
 
-**Status: DipMax max50 passes the PC simulator and has run on one unit, labelled 64-0.3.3.
+**Status: DipMax max53 passes the PC simulator and has run on one unit, labelled 64-0.3.3.
 The THRU step and Loss / Gain were last checked there with max48, whose measuring code is the same.** It has not been run on a 64-0.3, 64-0.3.1 or 64-0.3.2. Which readings have been compared with
 another instrument is not recorded, so treat them as unverified. The unit reports below are
 about the original port's V0.1. A calibration saved by that version is not loaded:
@@ -130,7 +130,7 @@ some units it needs an older stock file.
    python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin
    ```
    The [installer page](https://lukemaster94.github.io/LiteVNA64-DipMax/) sends the same bytes from Chrome, Edge or
-   Firefox, with the same checks. It has only run with a pretend unit so far.
+   Firefox, with the same checks. It has worked on one unit so far, labelled 64-0.3.3.
    Any other tool that speaks the NanoVNA V2 update protocol should do as well.
 4. The unit restarts by itself into DipStick.
 

@@ -39,7 +39,6 @@ For a new version:
 4. Run the test.
 
 - The live control uses the console commands `live`, `tap`, `jog` and `capture`. Keep their text format, or change `docs/monitor.js` with it.
-- Once the page has installed DipMax on a real unit, remove the "only with a pretend unit" notes on the page and in both READMEs.
-- The page installs max53 although it is not released. Once it has run on a real unit: remove the test version notes from the page and both READMEs. Once it is released: change the file names in the READMEs from max50.
+- The page installs max53 although it is not released. Once it is released: change the file names in the READMEs from max50.
 
 More: [ARCHITECTURE.md](doc/ARCHITECTURE.md), [DESIGN_SYSTEM.md](doc/DESIGN_SYSTEM.md).
