@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DipMax installer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Install DipMax, unofficial DipStick firmware for the LiteVNA 64, from your browser over USB.">
+<meta name="theme-color" content="#160a1c">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wall">
+  <nav class="in">
+    <a href="#install">Install</a><a href="#screens">Screens</a><a href="#before">Read first</a><a href="#back">Going back</a>
+    <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax">GitHub</a>
+  </nav>
+  <div class="in hero">
+    <img class="art" src="img/dipmax.webp" width="1360" height="1488" alt="A formal sign reads DipStick, Antenna Analyzer. Stick is sprayed over in pink, and MAX is sprayed on the wall below it, with a yellow crown.">
+    <div>
+      <h1>Your LiteVNA 64, turned up to max</h1>
+      <p class="lead">DipMax makes the LiteVNA 64 an antenna tester: pick a band, read one big number. Install it right here, with a USB cable and this page.</p>
+      <p class="keys"><a class="btn" href="#install">Install DipMax</a><a class="btn quiet" href="?demo#install" id="demoLink">Try the demo first</a></p>
+      <p class="small">Unofficial. Not made, tested or supported by Dude Tested or Zeenko. For the official firmware go to <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a>.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="install" class="band">
+  <div class="in bench">
+    <div class="stage" aria-hidden="true">
+      <svg id="unit" viewBox="0 0 300 560" data-screen="splash">
+        <defs>
+          <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".4" stop-color="#ffe08a"/><stop offset="1" stop-color="#94640f"/></linearGradient>
+          <linearGradient id="case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4452"/><stop offset="1" stop-color="#1d1922"/></linearGradient>
+          <clipPath id="glass"><rect x="40" y="78" width="220" height="330" rx="3"/></clipPath>
+        </defs>
+        <path id="cable" d="M150 470C150 520 120 548 60 548H-400"/>
+        <g fill="url(#gold)"><rect x="70" y="4" width="30" height="42" rx="3"/><rect x="200" y="4" width="30" height="42" rx="3"/></g>
+        <g stroke="#7a5010" stroke-width="1.5"><path d="M70 12h30M70 18h30M70 24h30M70 30h30M200 12h30M200 18h30M200 24h30M200 30h30"/></g>
+        <rect x="16" y="44" width="276" height="420" rx="20" fill="#08040b" opacity=".55"/>
+        <rect x="12" y="38" width="276" height="420" rx="20" fill="url(#case)"/>
+        <rect x="13" y="39" width="274" height="418" rx="19" fill="none" stroke="#81798c" stroke-opacity=".5"/>
+        <rect x="32" y="70" width="236" height="346" rx="7" fill="#050208"/>
+        <g clip-path="url(#glass)">
+          <rect x="40" y="78" width="220" height="330" fill="#08050b"/>
+          <g class="s splash"><rect x="40" y="78" width="220" height="330" fill="#1c0d24"/><image href="img/dipmax.webp" x="44" y="96" width="212" height="232"/><text x="150" y="362" class="t1">LiteVNA 64</text><text x="150" y="382" class="t2">Unofficial, from DipStick</text></g>
+          <image class="s menu" href="img/menu.png" x="40" y="78" width="220" height="330"/>
+          <path d="M40 78H150L60 408H40Z" fill="#fff" opacity=".05"/>
+        </g>
+        <text x="150" y="442" class="t3">LiteVNA 64</text>
+        <g id="plug"><rect x="138" y="458" width="24" height="16" rx="3" fill="#c9c2d2"/><rect x="132" y="470" width="36" height="24" rx="5" fill="#2e2736"/></g>
+      </svg>
+      <p id="unitSays"></p>
+    </div>
+
+    <div class="steps">
+      <h2>Install DipMax <span id="ver"></span></h2>
+      <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
+      <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
+      <ol>
+        <li id="s1">
+          <h3>Get ready</h3>
+          <label><input type="checkbox" id="c1"><span>My unit is a LiteVNA 64, not a NanoVNA or another LiteVNA.</span></label>
+          <label><input type="checkbox" id="c2"><span>I have saved both <a href="#back">stock firmware files</a>, in case I want to go back.</span></label>
+        </li>
+        <li id="s2">
+          <h3>Start the bootloader</h3>
+          <div class="jog">
+            <svg viewBox="0 0 150 96" aria-hidden="true"><rect x="62" y="6" width="80" height="84" rx="10" fill="#37303f"/><rect x="62" y="24" width="22" height="48" fill="#0d0811"/><rect id="knob" x="46" y="30" width="34" height="36" rx="6" fill="#d8d0e2"/><path d="M54 36v24M61 36v24M68 36v24" stroke="#8d839a" stroke-width="2"/><path d="M4 48H34M24 37L36 48L24 59" fill="none" stroke="#f030d8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <p>Switch the unit off. <b>Press the jog in and hold it</b> while you switch the unit on, then let go. The screen stays blank. That is right. Now plug in the USB cable.</p>
+          </div>
+        </li>
+        <li id="s3">
+          <h3>Check the unit</h3>
+          <p>Your browser asks for a port. Pick the one that appeared when you plugged the unit in. This step only reads, it changes nothing.</p>
+          <button id="check" class="btn" disabled>Connect and check</button>
+          <ul id="facts"></ul>
+        </li>
+        <li id="s4">
+          <h3>Install</h3>
+          <p>Takes a short while. Leave the cable in and this page open.</p>
+          <button id="go" class="btn" disabled>Install</button>
+          <div id="bar" role="progressbar" aria-label="Installing" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+        </li>
+      </ol>
+      <p id="msg" role="status" aria-live="polite"></p>
+      <details>
+        <summary>Send another file: stock firmware or an older DipMax</summary>
+        <p>The page checks that the file is built for this unit's processor and address, and that it is short enough to arrive whole. It can't check who made it.</p>
+        <input type="file" id="own" accept=".bin" aria-label="Firmware file">
+        <button id="ownOff" class="link" hidden>Use DipMax again</button>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="screens" class="band pink">
+  <div class="in">
+    <h2>One big number first</h2>
+    <p class="lead">Everything works by touch and by jog. Pictures from the PC simulator, with made-up readings.</p>
+    <div class="shots">
+      <figure><img src="img/check.png" width="320" height="480" alt="Antenna Check: SWR 1.30, GREAT, shorten 0.7 percent" loading="lazy"><figcaption><b>Antenna Check</b>SWR, a word for it, and whether to cut or lengthen.</figcaption></figure>
+      <figure><img src="img/scan.png" width="320" height="480" alt="Scan Bands screen" loading="lazy"><figcaption><b>Scan Bands</b>Every band at a glance, from 160 m to 5.8 GHz.</figcaption></figure>
+      <figure><img src="img/menu.png" width="320" height="480" alt="Main menu" loading="lazy"><figcaption><b>Main menu</b>Pick a job, not a setting.</figcaption></figure>
+      <figure><img src="img/advanced.png" width="320" height="480" alt="Advanced menu" loading="lazy"><figcaption><b>Advanced</b>Cables, coils, filters and PORT 2, up to 6.3 GHz.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="before" class="band wall">
+  <div class="in two">
+    <div>
+      <h2>Before you flash</h2>
+      <ul>
+        <li><b>Tested on one unit</b>, labelled 64-0.3.3. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
+        <li><b>It runs the processor at 96 MHz.</b> The official DipStick uses 48 MHz.</li>
+        <li><b>Calibrate first.</b> There are no factory calibrations in it.</li>
+        <li><b>Hobby project, no warranty.</b> You install it at your own risk.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>If something goes wrong</h2>
+      <ul>
+        <li><b>The install stopped.</b> The bootloader is never written, so the unit can always take a file. Switch it off, start the bootloader again and repeat the install.</li>
+        <li><b>The screen goes blank</b> about ten seconds after plugging in: switch the unit off and on.</li>
+        <li><b>Hands off the jog while it restarts.</b> If your computer shows “AT32 Bootloader DFU”, send nothing to it. Switch off, unplug USB, switch on.</li>
+        <li><b>Still stuck?</b> <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/issues">Report it here</a>, never to the original project.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="back" class="band">
+  <div class="in two">
+    <div>
+      <h2>Going back to stock</h2>
+      <p>Get two files from <a href="https://www.zeenko.tech/litevna">Zeenko's LiteVNA page</a> before you install: v1.4.10 (<code>liteVNA64-260713.bin</code>) and the older one from 28 February 2022.</p>
+      <p>Send v1.4.10 with “Send another file” above. If the screen then stays blank, start the bootloader again and send the older file.</p>
+    </div>
+    <div>
+      <h2>What this page does</h2>
+      <p>It sends the file over USB, straight from your browser. Nothing is uploaded. It writes only to a unit that answers as hardware revision 2 from its bootloader. That is an internal number, not the version on the label.</p>
+      <p>The bootloader confirms every block, but it can't read the firmware back. So check the version yourself: Settings &gt; Device &gt; About.</p>
+      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max50.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wall">
+  <div class="in">
+    <p>DipMax is made by <a href="https://github.com/Lukemaster94">Lukemaster94</a>. It stands on <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a> by Dude Tested and Friends, eriksalo's LiteVNA 64 port, <a href="https://github.com/aethersdr/AetherVNA">AetherVNA</a> by the AetherSDR project, <a href="https://github.com/DiSlord/NanoVNA-D">NanoVNA-D</a> by DiSlord and the original <a href="https://github.com/ttrftech/NanoVNA">NanoVNA</a> by edy555. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#credits">Everyone who helped</a>.</p>
+    <p>The idea of installing from the browser comes from <a href="https://nanovna-dipstick.com/">nanovna-dipstick.com</a>. This page has its own code and pictures.</p>
+    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/dipmax-max50">Source of this version</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
+  </div>
+</footer>
+<script src="flasher.js"></script>
+<script src="demo-unit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

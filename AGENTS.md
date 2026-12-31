@@ -23,4 +23,8 @@ Contributions to the original are made from the separate fork, never from this r
 The number is in three places: `VERSION` in `LITEVNA64/compile.sh`, `DT_LITEVNA_VERSION` in
 `vna_modules/dt_ui.c` and the check in `tools/sim/dt_sim.c`. Update the file name in both READMEs too.
 
+The browser installer is `docs/` (GitHub Pages). After a release, put exactly the released, tested file in
+`docs/firmware/`, remove the old one, and update `FW` in `docs/app.js` and the version links in
+`docs/index.html`. Then run `python3 tools/web/test.py`.
+
 More: [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).

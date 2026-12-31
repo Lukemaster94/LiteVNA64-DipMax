@@ -90,7 +90,10 @@ installed the same way, but calibrate again after a change.
 
 ## Install
 
-You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
+**From the browser:** open <https://lukemaster94.github.io/LiteVNA64-DipMax/> on a computer in a current
+Chrome, Edge or Firefox and follow the steps.
+
+**With Python:** you need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 
 1. Download the `.bin` from [Releases](../../releases), or [build it](#build).
    Keep the stock firmware file for your unit at hand as well.
