@@ -1591,7 +1591,7 @@ static void qr_block(int x, int y, const dt_qr_t *q, int scale, const char *labe
 static const char *const about_names[][2] = {
   {"DipMax", "Lukemaster94"},
   {"DipStick", "Dude Tested (HamRadioDude)"},
-  {"LiteVNA 64", "eriksalo (port), zentrog, pakar, BUSHA, apirkle, Target0815, bburkett52, larsm71-beep, the AetherSDR project (AetherVNA)"},
+  {"LiteVNA 64", "eriksalo (port), zentrog, pakar, BUSHA, apirkle, Target0815, bburkett52, larsm71-beep, haplm, the AetherSDR project (AetherVNA)"},
   {"Built on", "NanoVNA-D by DiSlord, with OneOfEleven, hugen79 and cho45. NanoVNA by edy555. NanoVNA-F by BH5HNU. NanoAnalyzer by pcpackrat. FatFs by ChaN. Font by the Braille Institute."},
   {"DipStick: code and documents",
    "whelgeson, ukbodypilot, ruchirguitar, raveofthewaves, olibob, tanganyika, Specter242, pid1, KJ5HST, romeo-echo-mike, slagathor34, chrismyers2000, "

@@ -122,8 +122,8 @@ You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 3. Find the port (`COM12` below, `/dev/ttyACM0` on Linux) and send the file. The dry
    run only checks:
    ```
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max51.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max51.bin
    ```
 4. The unit restarts into DipMax. Keep your hands off the jog while it does.
 5. Calibrate, then measure.
@@ -157,7 +157,7 @@ work of others:
 - **[DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick)** by Dude Tested and
   Friends. To say thanks: [Buy Me a Coffee](https://buymeacoffee.com/hamradiodude)
 - **eriksalo**, who brought DipStick to the LiteVNA 64, and **zentrog, pakar, BUSHA,
-  apirkle, Target0815, bburkett52 and larsm71-beep**, who fixed, tested and reported on it
+  apirkle, Target0815, bburkett52, larsm71-beep and haplm**, who fixed, tested and reported on it
 - **[AetherVNA](https://github.com/aethersdr/AetherVNA)** by the AetherSDR project, the
   hardware layer
 - **[NanoVNA-D](https://github.com/DiSlord/NanoVNA-D)** by DiSlord, from the original
