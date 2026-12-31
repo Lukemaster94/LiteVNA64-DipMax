@@ -53,7 +53,7 @@ Settings and the touch calibration are kept.
 
 **USB console on Windows:** the first port could not be opened from Windows 11. That was
 fixed later (zentrog's USB fix), and the console opens from Windows with the 64-0.3.3 unit.
-max51 also takes over haplm's changes for Windows 11 (pull request
+max52 also takes over haplm's changes for Windows 11 (pull request
 [#483](https://github.com/HamRadioDude/NanoVNA-DipStick/pull/483) of the original project).
 
 **Check your hardware first.** AetherVNA mapped the board on one unit:
@@ -116,7 +116,7 @@ some units it needs an older stock file.
 2. Put the unit in its bootloader: switch it on with the jog pressed in (the
    screen stays blank), or from a running DipStick use Settings > Device >
    Firmware update, or the `bootloader` console command.
-3. Send `LiteVNA64_DipMax-max51.bin` (on the
+3. Send `LiteVNA64_DipMax-max52.bin` (on the
    [Releases page](https://github.com/Lukemaster94/LiteVNA64-DipMax/releases), or build it, below). `lv_flash.py` here does it from
    Windows, Linux or macOS (Python 3 with pyserial); it sends the same bytes
    as the open NanoVNA V2 project's `bootload_firmware.py`, checks that the
@@ -124,8 +124,8 @@ some units it needs an older stock file.
    its bootloader:
    ```
    python LITEVNA64/lv_flash.py info  --port COM12
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max51.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max51.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max52.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max52.bin
    ```
    The [installer page](https://lukemaster94.github.io/LiteVNA64-DipMax/) sends the same bytes from Chrome, Edge or
    Firefox, with the same checks. It has only run with a pretend unit so far.
@@ -220,7 +220,7 @@ Needs only `arm-none-eabi-gcc`.
 sh LITEVNA64/compile.sh        # or: make -C LITEVNA64
 ```
 
-gives `LITEVNA64/build/LiteVNA64_DipMax-max51.bin` (about 227 KB; 84 KB
+gives `LITEVNA64/build/LiteVNA64_DipMax-max52.bin` (about 227 KB; 84 KB
 of the 96 KB of RAM). If the compiler is not on the PATH, set `CROSS` to its
 prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-`.
 

@@ -152,7 +152,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu
                                   // 4" V2_2, which builds the 2.0 features (NANOVNA_V2/Makefile DT_FEATURES)
 #endif
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
-#define DT_LITEVNA_VERSION "max51"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
+#define DT_LITEVNA_VERSION "max52"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
 #if defined(DT_FV2)
 #if defined(DT_DEEPVNA)           // DeepVNA 101: its own version number (the same number is in NANOVNA_F_V2/Makefile)
 #undef DT_FV2_VERSION
@@ -6004,7 +6004,7 @@ static void dt_select(void) {
                      si5351_set_band_mode(config._band_mode); break;
       case S_DFU:
         if (!U.dfu_armed) { U.dfu_armed = 1; U.dirty = true; return; }   // first press asks
-#ifdef __DFU_SOFTWARE_MODE__
+#if defined(__DFU_SOFTWARE_MODE__) || defined(DT_LITEVNA)   // the LiteVNA 64 goes to Zeenko's bootloader (LITEVNA64/dipstick.c)
         ui_enter_dfu();
 #endif
         return;

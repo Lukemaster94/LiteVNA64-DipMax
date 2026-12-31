@@ -295,6 +295,8 @@ static void lcd_set_flip(bool f) { rotation = f ? 2 : 0; }
 static void lcd_setBrightness(int b) { brightness_set = b; }
 static void ui_mode_normal(void) { ui_mode = UI_NORMAL; }
 static int sim_finger_down(void);
+static int dfu_runs;
+static void ui_enter_dfu(void) { dfu_runs++; }   // on the unit: a restart in the bootloader
 static int touch_cal_finger_down;   // times the routine was entered with a finger still on the screen
 void dt_ui_landscape(bool on);
 static int touch_cal_rotation;      // the screen rotation while the routine ran
@@ -1754,7 +1756,9 @@ static int dt_sim_litevna(void) {
     snprintf(b, sizeof b, "settings (%d in four groups), Brightness among them, none for the SD card or the H4 generator (%d)", total, bad);
     expect(b, (total == 11 || total == 12) && bright == S_BRIGHT && !bad);
     dt_go(V_SETTINGS, S_DFU); dt_build_model();
-    expect("Firmware update is listed (the unit's bootloader)", !strcmp(M.items[0].label, "Firmware update")); }
+    expect("Firmware update is listed (the unit's bootloader)", !strcmp(M.items[0].label, "Firmware update"));
+    { int runs = dfu_runs; push(); expect("...its first press only asks", U.dfu_armed && dfu_runs == runs);
+      push(); expect("...and the second goes to the bootloader", dfu_runs == runs + 1); U.dfu_armed = 0; } }
   { dt_go(V_SETTINGS, 0); U.set_g = 0; U.sel = 1; dt_build_model(); expect("a group row opens its group", (dt_select(), U.set_g == 2 && U.sel == S_REF));
     jog(-1); expect("the jog stays inside the group (wraps to its last row)", U.sel == dt_set_lo[2] - 1);
     jog(1); expect("...and round again", U.sel == S_REF);
@@ -1769,7 +1773,7 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max51"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max52"));
   { int me = 0, dude = 0; const char *s; int bx, by, bw, bh;
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }

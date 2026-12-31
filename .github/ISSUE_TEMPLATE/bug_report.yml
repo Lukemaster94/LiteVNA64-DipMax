@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: DipMax version
-      description: Settings > Device > About, for example max51
+      description: Settings > Device > About, for example max52
     validations:
       required: true
   - type: input
