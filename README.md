@@ -90,7 +90,7 @@ installed the same way, but calibrate again after a change.
 
 ## Install
 
-**From the browser:** open <https://lukemaster94.github.io/LiteVNA64-DipMax/> on a computer in a current
+**From the browser** (new, still being tested on a real unit): open <https://lukemaster94.github.io/LiteVNA64-DipMax/> on a computer in a current
 Chrome, Edge or Firefox and follow the steps.
 
 **With Python:** you need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.

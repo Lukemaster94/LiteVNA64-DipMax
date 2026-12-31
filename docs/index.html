@@ -74,6 +74,7 @@
     <div class="steps">
       <h2>Install DipMax <span id="ver"></span></h2>
       <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
+      <p class="note">New: this installer has only run with a pretend unit so far, the first test on a real LiteVNA 64 is under way. Until then, <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install with Python</a>.</p>
       <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
       <ol>
         <li id="s1">
@@ -92,6 +93,7 @@
           <h3>Check the unit</h3>
           <p>Your browser asks for a port. Pick the one that appeared when you plugged the unit in. This step only reads, it changes nothing.</p>
           <button id="check" class="btn" disabled>Connect and check</button>
+          <details><summary>On Linux: the port does not open</summary><p>Your account needs access to serial ports. Run this once, then restart the computer:</p><pre class="cmd">sudo usermod -aG dialout $USER</pre><p>A Chromium installed as a snap or flatpak may still be locked out. Take the one from your system's packages.</p></details>
           <table><tbody id="regs"></tbody></table>
           <ul id="facts"></ul>
         </li>

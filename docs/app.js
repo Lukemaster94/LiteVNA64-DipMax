@@ -8,6 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const demo = window.DIPMAX_DEMO || new URLSearchParams(location.search).has("demo");
   const can = demo || "serial" in navigator;
+  const LINUX = /Linux/.test(navigator.userAgent) ? " On Linux your account must also be in the group dialout, see “On Linux” in step 3." : "";
   let unit = null, image = null, finished = false, label = "DipMax " + FW.name, own = null, busy = false;
 
   const say = (text, kind) => { $("msg").textContent = text; $("msg").className = kind || ""; };
@@ -64,7 +65,7 @@
       if (ids.usbVendorId === 0x1209 && ids.usbProductId === 0x0001) throw new Error(refusal({ 0xf0: 2, 0xf1: 1, 0xf2: 2, 0xf3: 0 }));
       image = await loadImage();
       try { await u.open(); }
-      catch (e) { throw new Error("The port could not be opened. Close other programs that use the unit, then try again."); }
+      catch (e) { throw new Error("The port could not be opened. Close other programs that use the unit, then try again." + LINUX); }
       const id = await u.identity();
       const no = refusal(id);
       if (no) throw new Error(no);
@@ -173,7 +174,7 @@
     const me = watching = { stop: false }, u = new Unit(port), c = new Console(u);
     watch(true); $("monInfo").textContent = "Waiting for the unit";
     try {
-      try { await u.open(); } catch (e) { throw new Error("The port could not be opened. Close other programs that use the unit, then try again."); }
+      try { await u.open(); } catch (e) { throw new Error("The port could not be opened. Close other programs that use the unit, then try again." + LINUX); }
       let version = await c.ask("version");
       if (!version.startsWith("Dip")) version = await c.ask("version");   // another program may have left a line half typed
       if (!/Dip(Max|Stick)/.test(version)) throw new Error("This unit does not answer like DipMax.");
