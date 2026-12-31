@@ -1,5 +1,7 @@
 # LiteVNA64 DipMax
 
+<a href="https://lukemaster94.github.io/LiteVNA64-DipMax/#install"><img src="doc/dipmax/install-button.png" width="420" alt="Install in your browser"></a>
+
 Unofficial, maxed-out [DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick)
 firmware for the **LiteVNA 64** (4" touch screen), by
 [Lukemaster94](https://github.com/Lukemaster94).
