@@ -39,6 +39,6 @@ For a new version:
 4. Run the test.
 
 - The live control uses the console commands `live`, `tap`, `jog` and `capture`. Keep their text format, or change `docs/monitor.js` with it.
-- The page installs max53 although it is not released. Once it is released: change the file names in the READMEs from max50.
+- The page and the release hold the same file. With a new release, change the file names in both READMEs too.
 
 More: [ARCHITECTURE.md](doc/ARCHITECTURE.md), [DESIGN_SYSTEM.md](doc/DESIGN_SYSTEM.md).
