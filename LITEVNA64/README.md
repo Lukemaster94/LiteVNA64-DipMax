@@ -20,6 +20,8 @@ the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
 [issue #25](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/25).
 
+**The source here is max53, which has only run in the PC simulator. The released version is max50.**
+
 **Status: DipMax max50 passes the PC simulator and has run on one unit, labelled 64-0.3.3.
 The THRU step and Loss / Gain were last checked there with max48, whose measuring code is the same.** It has not been run on a 64-0.3, 64-0.3.1 or 64-0.3.2. Which readings have been compared with
 another instrument is not recorded, so treat them as unverified. The unit reports below are
@@ -116,7 +118,7 @@ some units it needs an older stock file.
 2. Put the unit in its bootloader: switch it on with the jog pressed in (the
    screen stays blank), or from a running DipStick use Settings > Device >
    Firmware update, or the `bootloader` console command.
-3. Send `LiteVNA64_DipMax-max53.bin` (on the
+3. Send `LiteVNA64_DipMax-max50.bin` (on the
    [Releases page](https://github.com/Lukemaster94/LiteVNA64-DipMax/releases), or build it, below). `lv_flash.py` here does it from
    Windows, Linux or macOS (Python 3 with pyserial); it sends the same bytes
    as the open NanoVNA V2 project's `bootload_firmware.py`, checks that the
@@ -124,8 +126,8 @@ some units it needs an older stock file.
    its bootloader:
    ```
    python LITEVNA64/lv_flash.py info  --port COM12
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max53.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max53.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max50.bin
    ```
    The [installer page](https://lukemaster94.github.io/LiteVNA64-DipMax/) sends the same bytes from Chrome, Edge or
    Firefox, with the same checks. It has only run with a pretend unit so far.
@@ -223,7 +225,7 @@ Needs only `arm-none-eabi-gcc`.
 sh LITEVNA64/compile.sh        # or: make -C LITEVNA64
 ```
 
-gives `LITEVNA64/build/LiteVNA64_DipMax-max53.bin` (about 227 KB; 84 KB
+gives `LITEVNA64/build/LiteVNA64_DipMax-max53.bin` (about 229 KB; 84 KB
 of the 96 KB of RAM). If the compiler is not on the PATH, set `CROSS` to its
 prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/arm-none-eabi-`.
 
