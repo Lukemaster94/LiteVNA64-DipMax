@@ -103,9 +103,18 @@ dt{color:var(--dim);font-size:15px}dd{margin:0;font-size:18px}
 .map li{display:grid;grid-template-columns:14px 6.6em minmax(0,1fr);gap:10px;padding:3px 0;align-items:baseline}
 .map li::before{content:"";width:14px;height:14px;border-radius:3px;background:var(--c);align-self:center}
 .map .gap::before{outline:1px solid #8d6aa0}
+.jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px clamp(32px,5vw,72px)}
+.jobs{margin-top:28px}.jobs h3{font-size:24px;margin-top:18px}.jobs p{min-height:3.1em}
+.draw{display:block;width:100%;border-radius:8px;background:#160a1c repeating-linear-gradient(0deg,#ffffff0b 0 1px,#0000 1px 20px);background-image:linear-gradient(#ffffff0d 1px,#0000 1px),linear-gradient(90deg,#ffffff0d 1px,#0000 1px);background-size:20px 20px}
+.draw path,.draw circle,.draw rect{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.draw .ln,.draw .box{stroke:#e9d8f2}.draw .big{stroke:#e9d8f2;stroke-width:6}.draw .off{stroke:#7d6389}.draw .box{fill:#160a1c}
+.draw .sig{stroke:var(--pink);stroke-width:3}.draw .dim{stroke:var(--yellow);stroke-width:1.5}.draw .bad{stroke:#ff4d5e;stroke-width:4}
+.draw text{fill:#e9d8f2;font:15px Mono,monospace}.draw .y{fill:var(--yellow)}.draw .r{fill:#ff8a95}.draw .o{fill:#8f749c}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pair img{display:block;width:100%;height:auto;border:7px solid #0e0612;border-radius:12px}
 [hidden]{display:none!important}
 @media(max-width:800px){
-  .hero,.bench,.two{grid-template-columns:minmax(0,1fr)}
+  .hero,.bench,.two,.jobs{grid-template-columns:minmax(0,1fr)}
   .hero{padding-bottom:40px}
   .art{max-height:none;width:min(100%,430px);margin:auto}
   .spec{grid-template-columns:repeat(2,minmax(0,1fr))}dd{font-size:16px}

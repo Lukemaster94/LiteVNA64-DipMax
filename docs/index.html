@@ -11,7 +11,7 @@
 <body>
 <header class="wall">
   <nav class="in">
-    <a href="#install">Install</a><a href="#screens">Screens</a><a href="#before">Read first</a><a href="#back">Going back</a>
+    <a href="#install">Install</a><a href="#screens">Screens</a><a href="#jobs">What it can do</a><a href="#before">Read first</a><a href="#back">Going back</a>
     <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax">GitHub</a>
   </nav>
   <div class="in hero">
@@ -122,6 +122,51 @@
       <figure><img src="img/scan.png" width="320" height="480" alt="Scan Bands screen"><figcaption><b>Scan Bands</b>Every band at a glance, from 160 m to 5.8 GHz.</figcaption></figure>
       <figure><img src="img/menu.png" width="320" height="480" alt="Main menu"><figcaption><b>Main menu</b>Pick a job, not a setting.</figcaption></figure>
       <figure><img src="img/advanced.png" width="320" height="480" alt="Advanced menu"><figcaption><b>Advanced</b>Cables, coils, filters and PORT 2, up to 6.3 GHz.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="jobs" class="band">
+  <div class="in">
+    <h2>What you can do with it</h2>
+    <p class="lead">How to connect it, and what you see. The readings are made up, the screens come from the PC simulator.</p>
+    <div class="jobs">
+      <article>
+        <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="A dipole on PORT 1, with arrows for trimming both ends"><path class="ln" d="M24 230V168Q24 158 34 158H154Q164 158 164 168V230"/><path class="off" d="M38 230V186H150V230"/><path class="off" d="M51 158V140H69V158M51 146H69M51 152H69"/><path class="ln" d="M119 158V140H137V158M119 146H137M119 152H137"/><text x="60" y="177" text-anchor="middle" class=o>PORT 2</text><text x="128" y="177" text-anchor="middle">PORT 1</text><path class="sig" d="M128 140V112Q128 96 144 96H334Q350 96 350 80V52"/><path class="big" d="M200 46H341M359 46H500"/><circle class="ln" cx="350" cy="46" r="9"/><path class="dim" d="M200 32V60M500 32V60M172 46H192M184 41L192 46L184 51M528 46H508M516 41L508 46L516 51"/><text x="270" y="30" text-anchor="middle">dipole</text><text x="240" y="118" text-anchor="middle">coax</text><text x="350" y="150" text-anchor="middle" class=y>cut both ends the same</text><text x="350" y="170" text-anchor="middle" class=y>until the dip sits on your target</text></svg>
+        <h3>Trim an antenna</h3>
+        <p>See whether it is too long or too short, and by how much. Tune Mode follows one frequency while you turn a tuner.</p>
+        <div class="pair"><img src="img/smith-chart.png" width="320" height="480" alt="Smith Chart of an antenna on 40 m"><img src="img/tune.png" width="320" height="480" alt="Tune Mode at 5.8 GHz"></div>
+      </article>
+      <article>
+        <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="A dipole and a quarter-wave antenna with the lengths the calculator gives for 144.2 MHz"><path class="big" d="M40 60H171M189 60H320"/><circle class="ln" cx="180" cy="60" r="9"/><path class="sig" d="M180 69V108"/><text x="180" y="34" text-anchor="middle">dipole, 144.2 MHz</text><path class="dim" d="M40 125V139M180 125V139M40 132H180M49 128L40 132L49 136M171 128L180 132L171 136"/><text x="110.0" y="152" text-anchor="middle" class=y>50.4 cm</text><path class="dim" d="M180 125V139M320 125V139M180 132H320M189 128L180 132L189 136M311 128L320 132L311 136"/><text x="250.0" y="152" text-anchor="middle" class=y>50.4 cm</text><path class="dim" d="M40 173V187M320 173V187M40 180H320M49 176L40 180L49 184M311 176L320 180L311 184"/><text x="180.0" y="200" text-anchor="middle" class=y>1.01 m</text><path class="big" d="M440 40V146"/><path class="ln" d="M440 158L388 200M440 158L492 200M440 158L420 206M440 158L460 206"/><circle class="ln" cx="440" cy="152" r="6"/><path class="dim" d="M473 40H487M473 146H487M480 40V146M476 49L480 40L484 49M476 137L480 146L484 137"/><text x="492" y="97" text-anchor="start" class=y>50.4</text><text x="492" y="113" text-anchor="start" class=y>cm</text><text x="440" y="24" text-anchor="middle">quarter wave</text></svg>
+        <h3>Work out the wire</h3>
+        <p>Type a frequency and get the lengths. Radio Services knows where LoRa, ADS-B, DAB+ and many more sit in your country.</p>
+        <div class="pair"><img src="img/calculator.png" width="320" height="480" alt="Antenna Calculator for 144.2 MHz"><img src="img/services.png" width="320" height="480" alt="Radio Services, broadcast, sea and sky"></div>
+      </article>
+      <article>
+        <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="A coax cable on PORT 1 with a fault that sends an echo back"><path class="ln" d="M24 230V168Q24 158 34 158H154Q164 158 164 168V230"/><path class="off" d="M38 230V186H150V230"/><path class="off" d="M51 158V140H69V158M51 146H69M51 152H69"/><path class="ln" d="M119 158V140H137V158M119 146H137M119 152H137"/><text x="60" y="177" text-anchor="middle" class=o>PORT 2</text><text x="128" y="177" text-anchor="middle">PORT 1</text><path class="ln" d="M121 140V88Q121 69 140 69H490M135 140V99Q135 83 151 83H490"/><path class="sig" d="M128 140V94Q128 76 146 76H502"/><path class="ln" d="M490 65V87"/><path class="bad" d="M352 52L340 74H356L344 100"/><text x="348" y="40" text-anchor="middle" class=r>crushed or open</text><path class="sig" d="M326 104H196M206 98L196 104L206 110"/><text x="262" y="122" text-anchor="middle">echo</text><path class="dim" d="M348 112V156M143 143V155"/><path class="dim" d="M143 149H348M339 145L348 149L339 153"/><text x="280" y="176" text-anchor="middle" class=y>distance to the fault</text><text x="470" y="112" text-anchor="middle">far end open</text></svg>
+        <h3>Check a cable</h3>
+        <p>Length and loss, its impedance, and how far away a fault is. Fault finding has not been tried with a long cable yet.</p>
+        <div class="pair"><img src="img/cable.png" width="320" height="480" alt="Cable Length and Loss, 10.0 m"><img src="img/fault.png" width="320" height="480" alt="Find Cable Fault with an echo at 10.1 m"></div>
+      </article>
+      <article>
+        <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="A coil from the center pin of PORT 1 to its shield, and the circuit a real coil stands for"><path class="ln" d="M24 230V168Q24 158 34 158H154Q164 158 164 168V230"/><path class="off" d="M38 230V186H150V230"/><path class="off" d="M51 158V140H69V158M51 146H69M51 152H69"/><path class="ln" d="M119 158V140H137V158M119 146H137M119 152H137"/><text x="60" y="177" text-anchor="middle" class=o>PORT 2</text><text x="128" y="177" text-anchor="middle">PORT 1</text><path class="sig" d="M128 140V84Q128 70 142 70H168a9 9 0 0 1 18 0a9 9 0 0 1 18 0a9 9 0 0 1 18 0a9 9 0 0 1 18 0H262V122H137V140"/><path class="ln" d="M137 122V140"/><text x="204" y="48" text-anchor="middle">your part</text><text x="172" y="146" text-anchor="start">to the shield</text><path class="ln" d="M322 90H340V60H352M340 90V126H400M412 126H500V60H484M500 90H520M400 114V138M412 114V138"/><path class="sig" d="M352 60a9 9 0 0 1 18 0a9 9 0 0 1 18 0a9 9 0 0 1 18 0H424l4 -8l8 16l8 -16l8 16l8 -16l4 8H484"/><circle class="ln" cx="318" cy="90" r="4"/><circle class="ln" cx="524" cy="90" r="4"/><text x="379" y="38" text-anchor="middle">L</text><text x="444" y="38" text-anchor="middle">R</text><text x="406" y="162" text-anchor="middle">C</text><text x="421" y="196" text-anchor="middle">inside a real coil</text></svg>
+        <h3>Measure a coil or capacitor</h3>
+        <p>The value, the quality, and the frequency where the part stops being what it says on the label.</p>
+        <div class="pair"><img src="img/coil.png" width="320" height="480" alt="A coil of 4.75 microhenry"><img src="img/capacitor.png" width="320" height="480" alt="A capacitor of 100 picofarad"></div>
+      </article>
+      <article>
+        <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="A filter between PORT 1 and PORT 2"><path class="ln" d="M200 230V168Q200 158 210 158H330Q340 158 340 168V230"/><path class="off" d="M214 230V186H326V230"/><path class="ln" d="M227 158V140H245V158M227 146H245M227 152H245"/><path class="ln" d="M295 158V140H313V158M295 146H313M295 152H313"/><text x="236" y="177" text-anchor="middle">PORT 2</text><text x="304" y="177" text-anchor="middle">PORT 1</text><path class="sig" d="M304 140V112Q304 96 320 96H400Q416 96 416 80V62Q416 46 400 46H350M190 46H140Q124 46 124 62V80Q124 96 140 96H220Q236 96 236 112V140"/><rect class="box" x="190" y="12" width="160" height="66" rx="5"/><path class="ln" d="M206 62H232Q248 62 253 40Q256 26 264 26H276Q284 26 287 40Q292 62 308 62H334"/><path class="dim" d="M440 92V52M435 61L440 52L445 61M100 52V92M95 83L100 92L105 83"/><text x="452" y="76" text-anchor="start" class=y>in</text><text x="88" y="76" text-anchor="end" class=y>out</text><text x="270" y="98" text-anchor="middle">filter</text><text x="420" y="180" text-anchor="middle">PORT 1 sends</text><text x="116" y="180" text-anchor="middle">PORT 2 listens</text></svg>
+        <h3>See what gets through</h3>
+        <p>Loss / Gain, Filter Check and Choke Check use both ports.</p>
+        <div class="pair"><img src="img/filter.png" width="320" height="480" alt="Filter Check of a band-pass for 40 m"><img src="img/loss.png" width="320" height="480" alt="Loss / Gain curve of the same filter"></div>
+      </article>
+      <article>
+        <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="The calibration parts OPEN, SHORT and LOAD, and a THRU cable from PORT 1 to PORT 2"><path class="ln" d="M46 60V150H114V60M38 60H122M46 74H114"/><path class="sig" d="M80 40V96"/><text x="80" y="182" text-anchor="middle">OPEN</text><path class="ln" d="M172 60V150H240V60M164 60H248M172 74H240"/><path class="sig" d="M206 40V96V150"/><text x="206" y="182" text-anchor="middle">SHORT</text><path class="ln" d="M298 60V150H366V60M290 60H374M298 74H366"/><path class="sig" d="M332 40V96"/><text x="332" y="182" text-anchor="middle">LOAD</text><path class="sig" d="M332 96l8 3l-16 7l16 7l-16 7l16 7l-8 3V150"/><text x="332" y="204" text-anchor="middle" class=y>50 Ω</text><text x="80" y="204" text-anchor="middle" class=y>nothing</text><text x="206" y="204" text-anchor="middle" class=y>to the shield</text><path class="ln" d="M430 60V96M446 60V96M424 60H452M494 60V96M510 60V96M488 60H516"/><path class="sig" d="M438 40V104Q438 142 470 142T502 104V40"/><text x="470" y="182" text-anchor="middle">THRU</text><text x="470" y="204" text-anchor="middle" class=y>PORT 1 to 2</text></svg>
+        <h3>Calibrate once, keep the set</h3>
+        <p>The unit leads you through it. Four sets fit on the SD card, one for each cable you use.</p>
+        <div class="pair"><img src="img/calibrated.png" width="320" height="480" alt="Calibrated from 3 to 6.3 GHz"><img src="img/sets.png" width="320" height="480" alt="Saved calibrations on the SD card"></div>
+      </article>
     </div>
   </div>
 </section>
