@@ -137,15 +137,15 @@ sh LITEVNA64/compile.sh
 ```
 
 The file lands in `LITEVNA64/build/`. How the code is put together:
-[ARCHITECTURE.md](ARCHITECTURE.md).
+[doc/ARCHITECTURE.md](doc/ARCHITECTURE.md).
 
 ## DipMax and DipStick
 
 I keep contributing to the original. What is useful for everyone goes there as a
 pull request, and changes from there come into DipMax from time to time.
 
-This repository carries the original's whole history and source, including the
-builds for other analyzers. Only the LiteVNA 64 build is maintained here.
+Only the LiteVNA 64 build is in this repository. The builds for other analyzers are
+in the original project, and in the history here.
 
 ## Credits
 
@@ -162,7 +162,7 @@ work of others:
   [NanoVNA](https://github.com/ttrftech/NanoVNA) by edy555
 
 Everyone else who helped with DipStick, and every part with its licence, is listed in
-[README-DipStick.md](README-DipStick.md#credits-and-licenses). On the unit, the names are
+[doc/CREDITS.md](doc/CREDITS.md). On the unit, the names are
 under Settings > Device > About.
 
 Licence: [GPL v3](LICENSE) or later. Not affiliated with Zeenko.

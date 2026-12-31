@@ -11,6 +11,8 @@ Contributions to the original are made from the separate fork, never from this r
 
 ## Rules
 
+- Files for other analyzers were removed on purpose. When a change from the original touches one, leave the file out.
+  Do not strip their `#if` branches from the shared files: that would make every merge harder.
 - Put changes that are only for this unit under `DT_LITEVNA`, so the shared files stay easy to merge with the original.
 - The image must end 4 KB below 0x08040000 (`LITEVNA64/link.ld` checks it). Never relax that limit: a longer file did not arrive whole on a unit.
 - Never write below 0x08004000 (Zeenko's bootloader).
@@ -39,4 +41,4 @@ After a release:
 - `docs/img/*` is caught by `.gitignore`: add new pictures with `git add -f`.
 - Once the page has installed DipMax on a real unit, remove the "only with a pretend unit" notes on the page and in both READMEs.
 
-More: [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+More: [ARCHITECTURE.md](doc/ARCHITECTURE.md), [DESIGN_SYSTEM.md](doc/DESIGN_SYSTEM.md).

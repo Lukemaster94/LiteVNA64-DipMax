@@ -1,5 +1,4 @@
 # Every push to main and every pull request: build DipMax and run the PC simulator.
-# The original project's builds for other analyzers are not run here.
 name: Build and test
 
 on:

@@ -228,7 +228,7 @@ prefix, for example `CROSS=~/.platformio/packages/toolchain-gccarmnoneeabi/bin/a
 |---|---|
 | `aether/` | AetherVNA's files from commit `552a04f` (GPL-3.0-or-later, see `aether/LICENSE`). Changed here, each marked at its top: `hw.h`, `lcd.c`, `lcd.h`, `main.c`, `usb.c`, `vna.c`, `vna.h`. The files: `main.c` (start-up, clocks, watchdog, boot guard, main loop), `usb.c`, `vna.c` (signal sources, sampling), `lcd.c` (screen, touch controller), `gpio.c`, `font5x7.c` and headers |
 | `board.c`, `board.h` | The only code that touches AetherVNA's: one raw S11 reading at a frequency, the screen turned upright, jog, touch, battery, flash. It also supplies the two functions AetherVNA's main loop calls for its own screens, which is how DipStick gets to run |
-| `dipstick.c` | The NanoVNA-D names DipStick is written against (sweep, calibration with the THRU step, storage, input), after `NANOVNA_F_V2/dipstick.c` |
+| `dipstick.c` | The NanoVNA-D names DipStick is written against (sweep, calibration with the THRU step, storage, input), after `NANOVNA_F_V2/dipstick.c` in the original project |
 | `console.c` | The USB console |
 | `lv_flash.py` | Sends a firmware file through Zeenko's bootloader |
 | `dt_port_arrow.h` | The calibration wizard's "PORT 1" heading |

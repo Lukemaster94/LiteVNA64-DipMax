@@ -1587,7 +1587,7 @@ static void qr_block(int x, int y, const dt_qr_t *q, int scale, const char *labe
 }
 
 #ifdef DT_LITEVNA
-// About, page 2 on: everyone who had a part in it, spelled as in README-DipStick.md (Credits), the source headers and the history
+// About, page 2 on: everyone who had a part in it, spelled as in doc/CREDITS.md, the source headers and the history
 static const char *const about_names[][2] = {
   {"DipMax", "Lukemaster94"},
   {"DipStick", "Dude Tested (HamRadioDude)"},
