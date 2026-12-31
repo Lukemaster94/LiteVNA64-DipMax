@@ -55,12 +55,14 @@
           for (;;) {
             const { value, done } = await this.reader.read();
             if (done) break;
+            if (this.onData) { this.onData(value); continue; }   // the live monitor reads text
             this.buf.push(...value);
             if (this.wake) this.wake();
           }
         } catch (e) { /* unplugged or restarted */ }
         this.lost = true;
         if (this.wake) this.wake();
+        if (this.onLost) this.onLost();
       })();
     }
 

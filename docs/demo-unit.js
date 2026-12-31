@@ -32,5 +32,39 @@
       }
     }
   }
+
+  // A pretend LiteVNA 64 that runs DipMax: answers `version` and `capture` like the console does.
+  class DemoConsole extends DemoUnit {
+    constructor(screens) { super({ info: { usbVendorId: 0x1209, usbProductId: 1 } }); this.screens = screens; this.n = 0; this.line = ""; }
+    async take(bytes) {
+      for (const b of bytes) {
+        if (b !== 13) { this.line += String.fromCharCode(b); continue; }
+        const line = this.line; this.line = "";
+        if (!line) continue;                       // the unit says nothing to an empty line
+        let reply = "";
+        if (line === "version") reply = "DipMax (unofficial DipStick) for LiteVNA 64 demo\r\n";
+        if (line === "capture") reply = this.screens[Math.floor(this.n++ / 3) % this.screens.length];
+        const data = new TextEncoder().encode(reply + "ch> ");
+        for (let i = 0; i < data.length; i += 4096) this.out.enqueue(data.slice(i, i + 4096));
+      }
+    }
+  }
+  // RGBA pixels as the text that `capture` sends, in bands like the unit draws them
+  function captureText(rgba, w, h, band = 40) {
+    let s = "";
+    for (let y = 0; y < h; y += band) {
+      const hh = Math.min(band, h - y);
+      s += `W 0 ${y} ${w - 1} ${y + hh - 1}\r\n`;
+      let last = -1, n = 0;
+      const end = () => { if (n) s += last.toString(16).padStart(4, "0") + "*" + n + " "; };
+      for (let i = y * w * 4; i < (y + hh) * w * 4; i += 4) {
+        const c = (rgba[i] >> 3) << 11 | (rgba[i + 1] >> 2) << 5 | rgba[i + 2] >> 3;
+        if (c === last) n++; else { end(); last = c; n = 1; }
+      }
+      end(); s += "\r\nE\r\n";
+    }
+    return s;
+  }
+  DemoUnit.Console = DemoConsole; DemoUnit.captureText = captureText;
   if (typeof module !== "undefined") module.exports = DemoUnit; else root.DemoUnit = DemoUnit;
 })(typeof self !== "undefined" ? self : this);

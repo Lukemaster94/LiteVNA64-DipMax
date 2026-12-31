@@ -8,4 +8,9 @@ const run=async(o,i=img)=>{const p=new U(o),u=new F.Unit(p);await u.open();let e
  const bad=(n,b)=>{try{F.checkImage(b)}catch(e){return console.log('ok file refused:',n,'|',e.message)}throw Error('accepted '+n)};
  const big=new Uint8Array(245760);big.set(img);bad('245760',big);as(!F.checkImage(big.subarray(0,245759)));bad('short',img.subarray(0,1000));bad('zeros',new Uint8Array(5000));
  const wrong=img.slice();wrong[5]=0x00;bad('entry below 0x08004000',wrong);
+ // Live monitor: a picture through the console text and back
+ const M=require(D+'monitor.js'),W=320,H=480,px=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++)px.set([(i>>4&31)*255/31,(i>>9&63)*255/63,(i%7?0:31)*255/31,255].map(Math.round),i*4);
+ const text=U.captureText(px,W,H),u=new F.Unit(new U.Console([text]));await u.open();const c=new M.Console(u);as((await c.ask('version')).startsWith('DipMax'));
+ const back=M.parse(await c.ask('capture'));await u.close();as.equal(back.reduce((n,w)=>n+w.w*w.h,0),W*H);as(back.every(w=>w.rgba.every((v,i)=>Math.abs(v-px[((w.y+(i>>2)/w.w|0)*W+(i>>2)%w.w)*4+i%4])<9)));
+ as.throws(()=>M.parse(text.replace(/\*\d+ /,'*9 ')),/damaged/);console.log('ok: live monitor');
 })().catch(e=>{console.error('FAIL',e);process.exit(1)});

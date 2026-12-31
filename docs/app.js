@@ -144,6 +144,64 @@
     await drop(); idle(); say("The unit was unplugged. Start the bootloader again and repeat the check."); refresh();
   });
 
+  // Live monitor
+  const { parse, Console } = LvMonitor;
+  const screen = $("screen").getContext("2d");
+  let watching = null;
+  const tell = (text, bad) => { $("monMsg").textContent = text; $("monMsg").className = bad ? "bad" : ""; };
+  const watch = (on) => { $("mon").textContent = on ? "Stop" : "Start the monitor"; $("led").classList.toggle("on", on); };
+
+  async function demoScreens() {
+    const names = ["menu", "check", "smith-chart", "tune", "compare", "bands", "fault", "theme-phosphor"], c = document.createElement("canvas");
+    c.width = LvMonitor.W; c.height = LvMonitor.H;
+    const g = c.getContext("2d", { willReadFrequently: true }), texts = [];
+    for (const name of names) {
+      const img = [...document.images].find((i) => i.dataset.name === name);
+      await img.decode();
+      g.drawImage(img, 0, 0);
+      texts.push(DemoUnit.captureText(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height));
+    }
+    return texts;
+  }
+
+  async function monitor() {
+    if (watching) { watching.stop = true; $("monInfo").textContent = "Stopping"; return; }
+    let port;
+    tell("");
+    try { port = demo ? new DemoUnit.Console(await demoScreens()) : await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x1209, usbProductId: 0x0001 }] }); }
+    catch (e) { tell(e.name === "NotFoundError" ? "No unit was picked. Switch it on normally, without the jog, and wait for the main menu." : e.message, e.name !== "NotFoundError"); return; }
+    const me = watching = { stop: false }, u = new Unit(port), c = new Console(u);
+    watch(true); $("monInfo").textContent = "Waiting for the unit";
+    try {
+      try { await u.open(); } catch (e) { throw new Error("The port could not be opened. Close other programs that use the unit, then try again."); }
+      let version = await c.ask("version");
+      if (!version.startsWith("Dip")) version = await c.ask("version");   // another program may have left a line half typed
+      if (!/Dip(Max|Stick)/.test(version)) throw new Error("This unit does not answer like DipMax.");
+      let frames = 0, misses = 0;
+      while (!me.stop) {
+        const began = performance.now();
+        let windows = [];
+        try { windows = parse(await c.ask("capture")); misses = 0; }
+        catch (e) { if (e.message !== "damaged picture" || ++misses > 3) throw e; }
+        for (const w of windows) screen.putImageData(new ImageData(w.rgba, w.w, w.h), w.x, w.y);
+        if (windows.length) $("monInfo").textContent = demo ? `Demo, picture ${++frames}` : `Live, picture ${++frames}, took ${((performance.now() - began) / 1000).toFixed(1)} s`;
+        $("save").disabled = !frames;
+        for (let i = 0; i < 7 && !me.stop; i++) await new Promise((r) => setTimeout(r, 100));   // leaves the unit time to measure
+      }
+      tell("Stopped. The last picture stays.");
+    } catch (e) { tell(e.message, true); }
+    await u.close();
+    watching = null; watch(false); $("monInfo").textContent = "Not connected";
+  }
+  $("mon").onclick = monitor;
+  $("mon").disabled = !can;
+  $("save").hidden = !!window.DIPMAX_DEMO;
+  $("save").onclick = () => $("screen").toBlob((b) => {
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: "dipmax-screen.png" });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  { const first = [...document.images].find((i) => i.dataset.name === "menu"); first.decode().then(() => { if (!watching) screen.drawImage(first, 0, 0); }).catch(() => {}); }
+
   $("ver").textContent = FW.name;
   $("size").textContent = `${FW.file.split("/").pop()}, ${FW.size} bytes`;
   $("kb").textContent = `${FW.name}, ${(FW.size / 1000).toFixed(0)} kB`;
@@ -152,4 +210,5 @@
   $("demoNote").hidden = !demo;
   $("noSerial").hidden = can;
   idle(); refresh();
+  if (demo) monitor();
 }
