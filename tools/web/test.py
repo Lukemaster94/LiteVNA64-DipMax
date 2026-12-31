@@ -33,7 +33,7 @@ class Port:
 
 
 port = Port()
-image, = (ROOT / "docs/firmware").glob("*.bin")
+image = max((ROOT / "docs/firmware").glob("*.bin"))
 lv_flash.flash(port, image.read_bytes(), False)
 with tempfile.TemporaryDirectory() as folder:
     sent = Path(folder) / "sent.bin"

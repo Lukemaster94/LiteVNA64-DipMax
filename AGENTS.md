@@ -30,10 +30,11 @@ The number is in three places: `VERSION` in `LITEVNA64/compile.sh`, `DT_LITEVNA_
 `docs/` is the page at <https://lukemaster94.github.io/LiteVNA64-DipMax/>. A push to `main` puts it online at once,
 so test first: `python3 tools/web/test.py` must end with `ok: live control on the firmware code`. That proves nothing about a real unit.
 
-After a release:
+For a new version:
 
-1. Put exactly the released, tested file in `docs/firmware/` and remove the old one.
-2. Update `FW` in `docs/app.js` and the version in `docs/index.html`.
+1. Put exactly the built file in `docs/firmware/`. The older ones stay, they are the version history.
+2. Add it at the top of `docs/versions.js`, with its honest test state. The first entry is the one chosen at the start.
+   Update the "last tested version" and the download link in `docs/index.html`.
 3. Rebuild the demo: `sh tools/web/demo.sh` (needs `pip install ziglang`).
 4. Run the test.
 

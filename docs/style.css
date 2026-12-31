@@ -155,3 +155,10 @@ li details{border:0;padding:0;margin-top:10px}
 #desk.can #screen{cursor:pointer;touch-action:manipulation}
 #ping{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border:3px solid var(--yellow);border-radius:50%;opacity:0;pointer-events:none}#ping.go{animation:ping .5s ease-out}
 @keyframes ping{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.2)}}
+#versions{margin:0 0 12px;padding:0;border:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ver{padding:12px 14px;border:2px solid #54306a;border-radius:8px;margin-bottom:8px}.ver:hover{border-color:#8d6aa0}.ver:has(:checked){border-color:var(--pink);background:#160a1c}
+.ver>span{flex:1}.vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.vh b{font-size:19px}.vd{margin-left:auto;font-size:15px;color:var(--dim)}
+.vt{display:block;font-size:15px;color:var(--dim);line-height:1.4}.tag{font-size:15px;color:var(--soft)}.tag.ok{color:var(--yellow)}
+.ver input{flex:none;width:22px;height:22px;margin:3px 0 0;accent-color:var(--pink)}
+@media(max-width:480px){.vd{margin-left:0}}

@@ -95,7 +95,11 @@
       <h2>Install DipMax <span id="ver"></span></h2>
       <p id="demoLink" class="small">Want to see the steps first? <a href="?demo#install">Run the install with a pretend unit</a>.</p>
       <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
-      <p class="note"><b>max53 is a test version.</b> It has passed the PC simulator but has not run on a real LiteVNA 64 yet, and neither has this installer. The last version tested on a unit is <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/releases/tag/dipmax-max50">max50</a>: download its file and pick it under “Send another file” below, or <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install it with Python</a>.</p>
+      <h3>Pick a version</h3>
+      <fieldset id="versions"><legend class="sr">Version history, newest first</legend></fieldset>
+      <p class="small">You can go back and forth between these. All of them use the same settings and calibrations.</p>
+      <p id="testNote" class="note"><b><span id="testName"></span> is a test version.</b> It has passed the PC simulator, but has not been tested on a real LiteVNA 64 yet. The last tested version is max50.</p>
+      <p class="note">New: this installer itself has only run with a pretend unit so far. The other way is to <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install with Python</a>.</p>
       <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
       <ol>
         <li id="s1">
@@ -137,10 +141,10 @@
       </ol>
       <p id="msg" role="status" aria-live="polite"></p>
       <details>
-        <summary>Send another file: stock firmware or an older DipMax</summary>
+        <summary>Send another file: stock firmware or your own build</summary>
         <p>The page checks that the file is built for this unit's processor and address, and that it is short enough to arrive whole. It can't check who made it.</p>
         <input type="file" id="own" accept=".bin" aria-label="Firmware file">
-        <button id="ownOff" class="link" hidden>Use DipMax again</button>
+        <button id="ownOff" class="link" hidden>Use the version picked above again</button>
       </details>
     </div>
   </div>
@@ -315,9 +319,10 @@
   <div class="in">
     <p>DipMax is made by <a href="https://github.com/Lukemaster94">Lukemaster94</a>. It stands on <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a> by Dude Tested and Friends, eriksalo's LiteVNA 64 port, <a href="https://github.com/aethersdr/AetherVNA">AetherVNA</a> by the AetherSDR project, <a href="https://github.com/DiSlord/NanoVNA-D">NanoVNA-D</a> by DiSlord and the original <a href="https://github.com/ttrftech/NanoVNA">NanoVNA</a> by edy555. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#credits">Everyone who helped</a>.</p>
     <p>The idea of installing from the browser comes from <a href="https://nanovna-dipstick.com/">nanovna-dipstick.com</a>. This page has its own code and pictures.</p>
-    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/8a2aa40">Source of this version</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/ATKINSON-MONO-LICENSE.txt">Atkinson Hyperlegible Mono</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
+    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a id="src" href="https://github.com/Lukemaster94/LiteVNA64-DipMax">Source of the version picked above</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/ATKINSON-MONO-LICENSE.txt">Atkinson Hyperlegible Mono</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
   </div>
 </footer>
+<script src="versions.js"></script>
 <script src="flasher.js"></script>
 <script src="monitor.js"></script>
 <script src="demo-unit.js"></script>

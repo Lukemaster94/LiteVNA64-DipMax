@@ -1,7 +1,11 @@
 const path=require('path');const D=path.join(__dirname,'../../docs/');const F=require(D+'flasher.js'),U=require(D+'demo-unit.js');const fs=require('fs'),as=require('assert');
-const img=new Uint8Array(fs.readFileSync(D+'firmware/'+fs.readdirSync(D+'firmware')[0]));
+const img=new Uint8Array(fs.readFileSync(D+'firmware/'+fs.readdirSync(D+'firmware').sort().pop()));
 const run=async(o,i=img)=>{const p=new U(o),u=new F.Unit(p);await u.open();let e=null;try{await u.flash(i,()=>{})}catch(x){e=x}await u.close();return{p,e}};
 (async()=>{
+ // Every version of the history is there, as listed, and nothing else
+ const V=require(D+'versions.js');as.deepEqual(V.map(v=>path.basename(v.file)).sort(),fs.readdirSync(D+'firmware').sort());
+ for(const v of V){const b=new Uint8Array(fs.readFileSync(D+v.file));as.equal(b.length,v.size,v.name);as.equal(require('crypto').createHash('sha256').update(b).digest('hex'),v.sha,v.name);F.checkImage(b);as(Buffer.from(b).includes(v.name),v.name+' is not in the file');}
+ console.log('ok: versions',V.map(v=>v.name).join(' '));
  let {p,e}=await run();as(!e,e);as(Buffer.from(p.log).equals(fs.readFileSync(process.argv[2])),'bytes differ');as(Buffer.from(p.flash).equals(Buffer.from(img)));as(p.address===0x08004000&&p.rebooted);console.log('ok: same bytes as lv_flash.py',p.log.length);
  for(const [n,regs] of [['running',[2,1,2,1,0]],['other device',[104,101,108,112,63]],['revision 3',[2,1,3,255,0]]]){const r=await run({regs});as(r.e&&!r.e.incomplete&&r.p.address===null&&!r.p.flash.length);console.log('ok refused:',n,'|',r.e.message)}
  const cut=await run({stopAfter:5});as(cut.e.incomplete&&!cut.p.rebooted);console.log('ok stopped:',cut.e.message);

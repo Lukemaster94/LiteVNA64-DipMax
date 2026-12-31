@@ -106,8 +106,9 @@ Read [this](#read-this-before-you-flash) first. Both ways send the firmware to t
 Open **<https://lukemaster94.github.io/LiteVNA64-DipMax/>** on a computer in a current Chrome, Edge or Firefox
 and follow the steps. Nothing to download or install. On Linux your account must be in the group `dialout`.
 
-The page installs max53, a test version that has not run on a real unit yet, and the page itself has only run with a
-pretend unit. If you want the tested way, use Python with [max50](https://github.com/Lukemaster94/LiteVNA64-DipMax/releases/tag/dipmax-max50).
+The page has a version history to pick from, back to max48, and you can switch between them at any time. It starts with
+max53, a test version that has not run on a real unit yet. The last version tested on a unit is max50. The page itself
+has only run with a pretend unit so far. If you want the tested way, use Python.
 
 ### With Python
 

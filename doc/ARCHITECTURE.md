@@ -30,8 +30,9 @@ online at <https://lukemaster94.github.io/LiteVNA64-DipMax/>.
 | `monitor.js` | Live control: draws the picture the console command `live` sends, and sends `tap` and `jog`. Falls back to `capture` with versions before max53 |
 | `demo.js`, `demo.wasm` | "Try DipMax here": the real UI code and the simulator's made-up world, built from `tools/web/demo.c` |
 | `demo-unit.js` | A pretend unit for the install demo and the tests |
-| `app.js` | Buttons and texts, and the firmware's name, size and SHA-256 (`FW`) |
-| `firmware/` | The released file |
+| `versions.js` | The version history: what each version changed, its test state, size and SHA-256 |
+| `app.js` | Buttons and texts |
+| `firmware/` | One file for each version in the history |
 
 `python3 tools/web/test.py` checks that the page sends exactly the bytes `lv_flash.py` sends, that it refuses
 wrong files and units, and that the demo works. The live control is tried on DipMax's own code, built for the PC

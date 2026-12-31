@@ -1,8 +1,7 @@
 // The installer page: files, steps and messages. The protocol is in flasher.js. Part of DipMax, GPL-3.0-or-later.
 {
   "use strict";
-  // New version: put its file in firmware/ and change this line and the links in index.html.
-  const FW = { name: "max53", file: "firmware/LiteVNA64_DipMax-max53.bin", size: 229172, sha: "06a4839f9b99e91988e72cfc1a552e54c57c6890b41f6af83a77b44d00de322d" };
+  let FW = LvVersions[0];                              // the version chosen in the history (versions.js)
 
   const { Unit, checkImage, refusal, MAX_SIZE, FLASH_START, REGS, hex } = LvFlasher;
   const $ = (id) => document.getElementById(id);
@@ -25,7 +24,7 @@
     $("check").disabled = !can || !ready || busy || !!unit;
     $("go").disabled = busy || !unit;
     $("go").textContent = "Install " + label;
-    for (const id of ["c1", "c2", "own", "ownOff"]) $(id).disabled = busy;
+    for (const id of ["c1", "c2", "own", "ownOff", "versions"]) $(id).disabled = busy;
   }
 
   async function sha256(bytes) {
@@ -35,7 +34,7 @@
   async function loadImage() {
     if (own) return own;
     let bytes;
-    if (window.DIPMAX_FILE) bytes = Uint8Array.from(atob(window.DIPMAX_FILE), (c) => c.charCodeAt(0));
+    if (window.DIPMAX_FILE && FW === LvVersions[0]) bytes = Uint8Array.from(atob(window.DIPMAX_FILE), (c) => c.charCodeAt(0));
     else {
       const r = await fetch(FW.file);
       if (!r.ok) throw new Error("The firmware file could not be loaded. Reload the page and try again.");
@@ -132,12 +131,31 @@
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       checkImage(bytes);
-      own = bytes; label = f.name; $("ownOff").hidden = false;
+      own = bytes; label = f.name; $("ownOff").hidden = false; pick();
       say(`${f.name}: ${bytes.length} bytes, SHA-256 ${await sha256(bytes)}. Now connect and check the unit.`);
     } catch (e) { useDipMax(); say(e.message, "bad"); }
     refresh();
   };
-  function useDipMax() { own = null; label = "DipMax " + FW.name; $("own").value = ""; $("ownOff").hidden = true; }
+  function useDipMax() { own = null; label = "DipMax " + FW.name; $("own").value = ""; $("ownOff").hidden = true; pick(); }
+
+  // Version history. Another choice ends a check already made, so what gets installed is always what is marked here.
+  function pick() {
+    for (const r of document.getElementsByName("version")) r.checked = !own && r.value === FW.name;
+    $("ver").textContent = own ? "" : FW.name;
+    $("testNote").hidden = !!own || FW.state === "ok"; $("testName").textContent = FW.name;
+    $("size").textContent = `${FW.file.split("/").pop()}, ${FW.size} bytes`;
+    $("sha").textContent = FW.sha;
+    $("dl").href = FW.file;
+    $("src").href = "https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/" + FW.source;
+  }
+  for (const v of LvVersions) {
+    const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    const row = el("label", "ver", ""), r = Object.assign(document.createElement("input"), { type: "radio", name: "version", value: v.name });
+    const body = el("span", "", ""), head = el("span", "vh", "");
+    head.append(el("b", "", v.name), el("span", "tag " + v.state, v.note), el("span", "vd", v.date));
+    body.append(head, el("span", "vt", v.text)); row.append(r, body); $("versions").append(row);
+    r.onchange = async () => { FW = v; finished = false; $("bar").hidden = true; $("rate").textContent = ""; fill(0); useDipMax(); await drop(); idle(); say(""); refresh(); };
+  }
   $("ownOff").onclick = async () => { await drop(); idle(); useDipMax(); say(""); refresh(); };
   addEventListener("beforeunload", (e) => { if (busy && !demo) e.preventDefault(); });
   if (!demo && can) navigator.serial.addEventListener("disconnect", async () => {
@@ -210,11 +228,8 @@
   });
   { const first = [...document.images].find((i) => i.dataset.name === "menu"); first.decode().then(() => { if (!watching) screen.drawImage(first, 0, 0); }).catch(() => {}); }
 
-  $("ver").textContent = FW.name;
-  $("size").textContent = `${FW.file.split("/").pop()}, ${FW.size} bytes`;
+  pick();
   $("kb").textContent = `${FW.name}, ${(FW.size / 1000).toFixed(0)} kB`;
-  $("sha").textContent = FW.sha;
-  $("dl").href = FW.file;
   $("demoNote").hidden = !demo;
   $("demoLink").hidden = demo;
   $("noSerial").hidden = can;
