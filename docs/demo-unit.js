@@ -4,7 +4,7 @@
   class DemoUnit {
     // opts: regs (answers for 0xf0-0xf4), delay (ms a block), stopAfter (blocks, then silence), info (USB ids)
     constructor(opts) {
-      this.o = Object.assign({ regs: [2, 1, 2, 0xff, 0], delay: 0, stopAfter: Infinity, info: {} }, opts);
+      this.o = Object.assign({ regs: [2, 1, 0, 0xff, 0], delay: 0, stopAfter: Infinity, info: {} }, opts);
       this.log = []; this.flash = []; this.address = null; this.rebooted = false; this.blocks = 0; this.q = [];
     }
     getInfo() { return this.o.info; }

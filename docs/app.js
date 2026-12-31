@@ -76,6 +76,7 @@
         return row;
       }));
       const facts = [own ? `${label}: built for this processor and address` : `${label}: checksum matches the file of this page`];
+      if (id[0xf2] === 0) facts.push("The bootloader does not name the hardware. Check that the label on the back says LiteVNA 64");
       $("facts").replaceChildren(...facts.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
       show("boot", "Blank screen: the bootloader is waiting.", true);
       say("Everything fits. Nothing has been written yet.");

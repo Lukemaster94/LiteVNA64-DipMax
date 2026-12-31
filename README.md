@@ -59,10 +59,10 @@ installed the same way, but calibrate again after a change.
   on a 64-0.3 and a 64-0.3.3, and stayed blank on a 64-0.3.1. Before you flash, get the
   stock file from 28 February 2022 as well.
   [Details](LITEVNA64/README.md#going-back-to-the-stock-firmware)
-- **LiteVNA 64 only.** Not for the LiteVNA 62 or 67, and not for any NanoVNA. The unit
-  must report hardware revision 2 over USB: the [dry run](#install) shows it as
-  `hardware revision 0x02`. That is an internal number, not the HW version on the label
-  (such as 64-0.3.3).
+- **LiteVNA 64 only.** Not for the LiteVNA 62 or 67, and not for any NanoVNA. Check the
+  label on the back. The [dry run](#install) also shows a `hardware revision`, an internal
+  number: `0x02` fits, and `0x00` only means that the bootloader does not name it (a
+  64-0.3.3 answers that). With any other number, do not install.
 - **Calibrate first.** There are no factory calibrations in it.
 - It is a hobby project without any warranty, and not a certified instrument.
 

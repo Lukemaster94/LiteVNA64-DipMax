@@ -20,7 +20,7 @@ class Port:
     def write(self, data):
         self.log += data
         if data[:1] == b"\x10":
-            self.reply += bytes([2, 1, 2, 255, 0])
+            self.reply += bytes([2, 1, 0, 255, 0])
         if data[:1] == b"\x28":
             self.reply += b"\x32"
 

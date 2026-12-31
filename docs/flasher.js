@@ -29,7 +29,8 @@
   function refusal(id) {
     if (id[0xf0] !== 2 || id[0xf1] !== 1) return "This does not answer like a LiteVNA 64. Nothing was sent to it.";
     if (id[0xf3] !== 0xff) return "The unit is running its firmware. Switch it off, then switch it on with the jog pressed in.";
-    if (id[0xf2] !== 2) return `The unit reports hardware revision ${id[0xf2]}. DipMax is only for revision 2. Nothing was sent to it.`;
+    // The bootloader of a 64-0.3.3 answers 0 here, so 0 says nothing about the hardware. Any other number but 2 is another board.
+    if (id[0xf2] !== 0 && id[0xf2] !== 2) return `The unit reports hardware revision ${id[0xf2]}. DipMax is only for revision 2. Nothing was sent to it.`;
     return null;
   }
 
