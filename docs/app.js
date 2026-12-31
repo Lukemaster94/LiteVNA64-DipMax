@@ -209,6 +209,7 @@
   $("sha").textContent = FW.sha;
   $("dl").href = FW.file;
   $("demoNote").hidden = !demo;
+  $("demoLink").hidden = demo;
   $("noSerial").hidden = can;
   idle(); refresh();
   if (demo) monitor();

@@ -334,7 +334,7 @@ enum { PART_ANTENNA, PART_OPEN, PART_SHORT, PART_LOAD, PART_NOTHING, PART_CABLE,
 static double cab_len = 10, cab_vf = 0.78, cab_end = 1, cab_k = 0.05, cab_z0 = 50; static int cab_disp;
 static int attached = PART_ANTENNA;
 static double lc_v = 4.7e-6, lc_x = 1.5e-12, lc_q = 40;
-static struct { double fr, rr, q; } res[4] = {{14.05e6, 60, 12}}; static int n_res = 1;
+static struct { double fr, rr, q; } res[16] = {{14.05e6, 60, 12}}; static int n_res = 1;
 
 static double complex antenna_gamma(double f) {
   // Parallel combination of series resonances (a fan dipole / multiband vertical)
@@ -461,7 +461,9 @@ static double complex et_at(double f) {
 static int glitch;
 // Nothing connected, through an imperfect calibration: |G| nothing_g, and stray_g on every stray_k-th point
 static double nothing_g = 1, stray_g = 1; static int stray_k;
+static void (*sim_before_sweep)(void);               // the browser demo (tools/web/demo.c) connects the part a screen asks for
 static void sim_sweep(void) {
+  if (sim_before_sweep) sim_before_sweep();
   for (int i = 0; i < sweep_points; i++) {
     double f = getFrequency(i);
     double complex g = (cal_status & CALSTAT_APPLY) ? part_gamma(attached, f) : raw_reading(attached, f);
@@ -478,6 +480,7 @@ static uint16_t thru_unread, thru_warned;            // as LITEVNA64/dipstick.c
 static uint16_t sim_unread, sim_warned;              // what the next THRU sweep is to see
 #endif
 static void cal_collect(int type) {
+  if (sim_before_sweep) sim_before_sweep();
 #ifdef DT_LITEVNA
   if (type == CAL_THRU) { thru_unread = sim_unread; thru_warned = sim_warned; }
 #endif

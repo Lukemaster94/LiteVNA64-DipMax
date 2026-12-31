@@ -26,6 +26,7 @@ The number is in three places: `VERSION` in `LITEVNA64/compile.sh`, `DT_LITEVNA_
 The browser installer is `docs/` (GitHub Pages). After a release, put exactly the released, tested file in
 `docs/firmware/`, remove the old one, and update `FW` in `docs/app.js` and the version links in
 `docs/index.html`. Then run `python3 tools/web/test.py`.
+The page's "Try it" section is the real interface as WebAssembly: run `sh tools/web/demo.sh` for the released version.
 Its live monitor reads the console command `capture`: keep that text format, or change `docs/monitor.js` with it.
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).

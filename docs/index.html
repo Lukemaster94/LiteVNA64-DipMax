@@ -11,7 +11,7 @@
 <body>
 <header class="wall">
   <nav class="in">
-    <a href="#install">Install</a><a href="#monitor">Live monitor</a><a href="#jobs">What it can do</a><a href="#before">Read first</a><a href="#back">Going back</a>
+    <a href="#try">Try it</a><a href="#install">Install</a><a href="#monitor">Live monitor</a><a href="#jobs">What it can do</a><a href="#before">Read first</a><a href="#back">Going back</a>
     <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax">GitHub</a>
   </nav>
   <div class="in hero">
@@ -19,7 +19,7 @@
     <div>
       <h1>Your LiteVNA 64, turned up to max</h1>
       <p class="lead">DipMax makes the LiteVNA 64 an antenna tester: pick a band, read one big number. Install it right here, with a USB cable and this page.</p>
-      <p class="keys"><a class="btn" href="#install">Install DipMax</a><a class="btn quiet" href="?demo#install" id="demoLink">Try the demo first</a></p>
+      <p class="keys"><a class="btn" href="#install">Install DipMax</a><a class="btn quiet" href="#try">Try it without a unit</a></p>
       <p class="small">Unofficial. Not made, tested or supported by Dude Tested or Zeenko. For the official firmware go to <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a>.</p>
     </div>
   </div>
@@ -32,6 +32,26 @@
 </header>
 
 <main>
+<section id="try" class="band wall">
+  <div class="in watch">
+    <div>
+      <div class="tv"><svg viewBox="0 0 446 800" aria-hidden="true"><use href="#shell"/></svg><canvas id="demo" width="320" height="480" tabindex="0" role="application" aria-label="Screen of a pretend LiteVNA 64 running DipMax. Arrow keys turn the jog, Enter presses it, Escape goes back."></canvas></div>
+      <div class="wheel" role="group" aria-label="Jog"><button id="jl" class="btn" aria-label="Jog left">&#9664;</button><button id="jp" class="btn">Press</button><button id="jr" class="btn" aria-label="Jog right">&#9654;</button><button id="jb" class="btn quiet">Hold: back</button></div>
+    </div>
+    <div>
+      <h2>Try DipMax here</h2>
+      <p class="lead">No unit needed. Tap the screen or turn the jog, as on the real thing.</p>
+      <p>These are DipMax's own screens and menus, running in your browser. Only the readings are made up. Everything you connect is pretend, and nothing you do here reaches a real unit.</p>
+      <h3>Start with</h3>
+      <p class="chips" id="chips"></p>
+      <h3><label for="part">On the ports</label></h3>
+      <p><select id="part"></select></p>
+      <p id="partNow" class="small" aria-live="polite"></p>
+      <p class="small">Keyboard: click the screen, then use the arrow keys, Enter and Esc. <button id="again" class="link">Start over</button></p>
+    </div>
+  </div>
+</section>
+
 <section id="install" class="band">
   <div class="in bench">
     <div class="stage">
@@ -73,6 +93,7 @@
 
     <div class="steps">
       <h2>Install DipMax <span id="ver"></span></h2>
+      <p id="demoLink" class="small">Want to see the steps first? <a href="?demo#install">Run the install with a pretend unit</a>.</p>
       <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
       <p class="note">New: this installer has only run with a pretend unit so far, the first test on a real LiteVNA 64 is under way. Until then, <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install with Python</a>.</p>
       <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
@@ -298,6 +319,7 @@
 <script src="flasher.js"></script>
 <script src="monitor.js"></script>
 <script src="demo-unit.js"></script>
+<script src="demo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

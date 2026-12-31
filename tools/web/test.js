@@ -13,4 +13,8 @@ const run=async(o,i=img)=>{const p=new U(o),u=new F.Unit(p);await u.open();let e
  const text=U.captureText(px,W,H),u=new F.Unit(new U.Console([text]));await u.open();const c=new M.Console(u);as((await c.ask('version')).startsWith('DipMax'));
  const back=M.parse(await c.ask('capture'));await u.close();as.equal(back.reduce((n,w)=>n+w.w*w.h,0),W*H);as(back.every(w=>w.rgba.every((v,i)=>Math.abs(v-px[((w.y+(i>>2)/w.w|0)*W+(i>>2)%w.w)*4+i%4])<9)));
  as.throws(()=>M.parse(text.replace(/\*\d+ /,'*9 ')),/damaged/);console.log('ok: live monitor');
+ // The page's demo: starts, every shortcut opens, a run of taps and jog on each screen, and no screen check fails
+ const DM=require(D+'demo.js');let said='';const dm=DM.load(new WebAssembly.Module(fs.readFileSync(D+'demo.wasm')),s=>said+=s);dm.start();let ms=9000;
+ for(let i=0;i<DM.START.length;i++){dm.open(i);as.notEqual(dm.view(),0,DM.START[i]);for(let k=0;k<60;k++){dm.tick(ms+=250);if(k%3==0)dm.jog(k%2?1:-1);if(k%5==0)dm.push(k%4==3);dm.tap((k*97)%320,(k*193)%480);}}
+ as(!/FAIL/.test(said),said.slice(0,400));console.log('ok: demo');
 })().catch(e=>{console.error('FAIL',e);process.exit(1)});
