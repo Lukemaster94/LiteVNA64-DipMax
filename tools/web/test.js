@@ -16,5 +16,11 @@ const run=async(o,i=img)=>{const p=new U(o),u=new F.Unit(p);await u.open();let e
  // The page's demo: starts, every shortcut opens, a run of taps and jog on each screen, and no screen check fails
  const DM=require(D+'demo.js');let said='';const dm=DM.load(new WebAssembly.Module(fs.readFileSync(D+'demo.wasm')),s=>said+=s);dm.start();let ms=9000;
  for(let i=0;i<DM.START.length;i++){dm.open(i);as.notEqual(dm.view(),0,DM.START[i]);for(let k=0;k<60;k++){dm.tick(ms+=250);if(k%3==0)dm.jog(k%2?1:-1);if(k%5==0)dm.push(k%4==3);dm.tap((k*97)%320,(k*193)%480);}}
+ // Live readings move, HOLD keeps the picture (and the readings in it), RESUME goes on, the crosses take three taps, the restart goes dark
+ {const d=DM.load(new WebAssembly.Module(fs.readFileSync(D+'demo.wasm')),s=>said+=s);d.start();let ms=1000;const run=n=>{for(let i=0;i<n;i++)d.tick(ms+=250)},pic=()=>Buffer.from(new Uint8Array(d.memory.buffer,d.screen(),460800)),big=p=>p.subarray(30*960,95*960);
+ d.open(0);const wait=pic();run(7);const live=pic();as(!big(live).equals(big(wait)),'no reading after 1.75 s');run(12);as(!pic().equals(live),'the readings stand still');
+ d.tap(30,465);const held=pic();run(20);as(pic().equals(held),'HOLD does not hold');d.tap(30,465);run(20);as(!pic().equals(held),'RESUME does not go on');
+ d.open(7);d.tap(100,40);d.tap(100,192);const c0=pic();d.tap(40,60);d.tap(280,60);as(!pic().equals(c0));d.tap(40,420);as(!pic().equals(c0));
+ d.open(7);d.tap(100,154);d.tap(100,40);as(!d.dark());d.tap(100,40);run(12);as(d.dark(),'the restart into the bootloader');}
  as(!/FAIL/.test(said),said.slice(0,400));console.log('ok: demo');
 })().catch(e=>{console.error('FAIL',e);process.exit(1)});

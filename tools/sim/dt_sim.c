@@ -461,7 +461,7 @@ static double complex et_at(double f) {
 static int glitch;
 // Nothing connected, through an imperfect calibration: |G| nothing_g, and stray_g on every stray_k-th point
 static double nothing_g = 1, stray_g = 1; static int stray_k;
-static void (*sim_before_sweep)(void);               // the browser demo (tools/web/demo.c) connects the part a screen asks for
+static void (*sim_before_sweep)(void), (*sim_after_sweep)(void);   // the browser demo (tools/web/demo.c): connects the part a screen asks for, adds noise
 static void sim_sweep(void) {
   if (sim_before_sweep) sim_before_sweep();
   for (int i = 0; i < sweep_points; i++) {
@@ -474,6 +474,7 @@ static void sim_sweep(void) {
     if (cal_status & CALSTAT_APPLY) t *= et_at(f);
     measured[1][i][0] = creal(t); measured[1][i][1] = cimag(t);
   }
+  if (sim_after_sweep) sim_after_sweep();
 }
 #ifdef DT_LITEVNA
 static uint16_t thru_unread, thru_warned;            // as LITEVNA64/dipstick.c

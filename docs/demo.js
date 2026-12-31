@@ -3,8 +3,8 @@
 (function (root) {
   "use strict";
   const W = 320, H = 480;
-  const PARTS = ["Automatic: what the screen asks for", "An antenna", "Nothing", "A cable, 10 m, open at the end", "A 4.7 \u00b5H coil", "A 40 m band-pass filter between the ports",
-    "A common-mode choke between the ports", "A short cable between the ports", "OPEN from the kit", "SHORT from the kit", "LOAD from the kit", "The choke's leads, joined", "The choke's leads, apart"];
+  const PARTS = ["Automatic: what the screen asks for", "An antenna", "Nothing", "10 m of RG-58, open at the end", "A 4.7 \u00b5H coil", "A band-pass filter for this band, between the ports",
+    "A common-mode choke between the ports", "A short cable between the ports", "OPEN from the kit", "SHORT from the kit", "LOAD from the kit", "The choke's leads, joined", "The choke's leads, apart", "10 m of RG-58, shorted at the end"];
   const START = ["Antenna Check", "Scan Bands", "Smith Chart", "Cable and Loss", "Filter Check", "Choke Check", "Calibrate", "Settings"];
 
   // The program needs almost nothing from outside: it prints, and it has no files
@@ -32,9 +32,11 @@
       for (let i = 0, j = 0; j < to.length; i += 3, j += 4) { to[j] = from[i]; to[j + 1] = from[i + 1]; to[j + 2] = from[i + 2]; to[j + 3] = 255; }
       ctx.putImageData(pic, 0, 0);
       canvas.classList.toggle("turned", !!unit.turned());
+      canvas.style.filter = `brightness(${0.35 + 0.0065 * unit.bright()})`;
       const auto = $("part").value === "0", now = ready ? unit.connect(-1) : 1;
       const text = auto && ready ? "Connected now: " + PARTS[now][0].toLowerCase() + PARTS[now].slice(1) + "." : "";
-      const line = now >= 8 && now <= 10 && text ? "Connected now: " + PARTS[now] + "." : text;
+      let line = now >= 8 && now <= 10 && text ? "Connected now: " + PARTS[now] + "." : text;
+      if (unit.dark()) line = "The unit is in its bootloader now, dark and waiting for a file. Start over switches it on again.";
       if ($("partNow").textContent !== line) $("partNow").textContent = line;
     };
     const guard = (f) => { try { f(); draw(); } catch (e) { clearInterval(timer); timer = 0; unit = null; $("partNow").textContent = "The demo stopped. Press Start over."; } };
@@ -65,7 +67,7 @@
     }
     $("jp").onclick = () => act((u) => u.push(0));
     $("jb").onclick = () => act((u) => u.push(1));
-    PARTS.slice(0, 11).forEach((name, i) => $("part").add(new Option(name, i)));
+    [0, 1, 2, 3, 13, 4, 5, 6, 7, 8, 9, 10].forEach((i) => $("part").add(new Option(PARTS[i], i)));
     $("part").onchange = () => act((u) => u.connect(+$("part").value));
     START.forEach((name, i) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = name; b.onclick = () => act((u) => { u.connect(0); $("part").value = "0"; u.open(i); }); $("chips").append(b); });
     $("again").onclick = () => { if (module) boot(); else { loading = false; begin(); } };
