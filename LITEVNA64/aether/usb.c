@@ -245,11 +245,16 @@ static void usb_clock_select(void)
 }
 void usb_report(void);
 static void tx_kick(void);
+static uint8_t tx_stuck;
 
 void con_putc(char c)
 {
     uint16_t n = (tx_head + 1) % sizeof tx_ring;
-    for (uint32_t spin = 0; n == tx_tail && configured && spin < 4000000; spin++) { wdt_feed(); usb_poll(); }
+    if (n == tx_tail && !tx_stuck) {                 /* full: wait for the host, but not for long. One that reads nothing for a second is gone */
+        uint32_t t0 = DWT_CYCCNT;
+        while (n == tx_tail && configured && DWT_CYCCNT - t0 < core_hz) { wdt_feed(); usb_poll(); }
+        if (n == tx_tail) tx_stuck = 1;              /* so the wait is not repeated for every character; ends when a packet gets through */
+    }
     if (n == tx_tail) return;
     tx_ring[tx_head] = c; tx_head = n;
 }
@@ -359,7 +364,7 @@ static void usb_poll_once(void)
             } else ep_set_rx(0, RX_VALID);             /* status OUT of an IN transfer */
         }
     } else if (ep == 1 && (r & EP_CTR_TX)) {
-        ep_clear(1, EP_CTR_TX); tx_busy = 0;
+        ep_clear(1, EP_CTR_TX); tx_busy = 0; tx_stuck = 0;
     } else if (ep == 2 && (r & EP_CTR_RX)) {
         ep_clear(2, EP_CTR_RX);
         uint16_t n = BT(2, 3) & 0x3FF; uint8_t buf[DATA_SIZE];
@@ -412,7 +417,11 @@ static void tx_kick(void)
     tx_busy = 1; ep_set_tx(1, TX_VALID);
 }
 
-/* Called from the main loop only: run a received line, then accept the next. */
+/* The line that waits for usb_take_line(), or 0. */
+const char *usb_line(void) { return line_ready ? rx_line : 0; }
+
+/* Run a received line, then accept the next. Called from the main loop, and for the lines that
+ * operate the unit also between two sweep points (dipstick.c, remote_poll()). */
 void usb_take_line(void)
 {
     if (!line_ready) return;

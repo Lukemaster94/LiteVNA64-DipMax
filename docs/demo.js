@@ -54,19 +54,8 @@
       } catch (e) { loading = false; console.error(e); $("partNow").textContent = "The demo could not be loaded. Reload the page to try again."; }
     };
 
-    canvas.onclick = (e) => act((u) => u.tap(Math.min(W - 1, Math.max(0, Math.floor(e.offsetX * W / canvas.clientWidth))), Math.min(H - 1, Math.max(0, Math.floor(e.offsetY * H / canvas.clientHeight)))));
-    const keys = { ArrowLeft: (u) => u.jog(-1), ArrowUp: (u) => u.jog(-1), ArrowRight: (u) => u.jog(1), ArrowDown: (u) => u.jog(1), Enter: (u) => u.push(0), " ": (u) => u.push(0), Escape: (u) => u.push(1) };
-    canvas.onkeydown = (e) => { if (keys[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); act(keys[e.key]); } };
-    // Held, the jog goes on moving, as on the unit
-    for (const [id, d] of [["jl", -1], ["jr", 1]]) {
-      const b = $(id); let hold = 0;
-      const stop = () => { clearTimeout(hold); hold = 0; }, go = () => { act((u) => u.jog(d)); hold = setTimeout(go, 120); };
-      b.onpointerdown = (e) => { if (e.button) return; act((u) => u.jog(d)); stop(); hold = setTimeout(go, 400); };
-      b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
-      b.onclick = (e) => { if (!e.detail) act((u) => u.jog(d)); };                                   // from the keyboard
-    }
-    $("jp").onclick = () => act((u) => u.push(0));
-    $("jb").onclick = () => act((u) => u.push(1));
+    const jobs = { left: (u) => u.jog(-1), right: (u) => u.jog(1), push: (u) => u.push(0), back: (u) => u.push(1) };
+    root.LvMonitor.controls(canvas, { left: "jl", right: "jr", push: "jp", back: "jb" }, (what, repeat, x, y) => act(what === "tap" ? (u) => u.tap(x, y) : jobs[what]));
     [0, 1, 2, 3, 13, 4, 5, 6, 7, 8, 9, 10].forEach((i) => $("part").add(new Option(PARTS[i], i)));
     $("part").onchange = () => act((u) => u.connect(+$("part").value));
     START.forEach((name, i) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = name; b.onclick = () => act((u) => { u.connect(0); $("part").value = "0"; u.open(i); }); $("chips").append(b); });
@@ -75,5 +64,5 @@
     document.addEventListener("visibilitychange", run);
   }
 
-  if (typeof module !== "undefined") module.exports = { load, PARTS, START }; else page();
+  if (typeof module !== "undefined") module.exports = { load, PARTS, START }; else { root.LvDemo = { load }; page(); }
 })(typeof self !== "undefined" ? self : this);

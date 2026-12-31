@@ -83,7 +83,7 @@ void lcd_cmd(uint8_t c, const uint8_t *d, int n)
  * this on: each window as "W x0 y0 x1 y1", then its pixels in drawing order
  * as runs "cccc*n" (RGB565 hex, count), then "E". host/screenshot.py turns it
  * into a PNG. */
-static uint8_t cap, mute;
+static uint8_t cap, mute, live;
 static uint16_t cap_c; static uint32_t cap_n; static int cap_k;
 static void (*sink_win)(int x0, int y0, int x1, int y1);   /* capture to somewhere other than the console */
 static void (*sink_run)(uint16_t c, uint32_t n);
@@ -104,13 +104,14 @@ static void cap_px(uint16_t c, uint32_t n)
 }
 void lcd_capture(int on)
 {
-    if (!on) { cap_flush(); cap = 0; return; }
+    if (!on) { cap_flush(); cap = live; return; }
     cap = 1; cap_n = 0; cap_k = 0;
 }
+void lcd_live(int on) { live = on != 0; lcd_capture(live); }
 /* Capture into callbacks with the panel left alone (it already shows the screen). */
 void lcd_capture_sink(void (*w)(int, int, int, int), void (*r)(uint16_t, uint32_t))
 {
-    if (!w) { cap_flush(); cap = 0; mute = 0; sink_win = 0; sink_run = 0; return; }
+    if (!w) { cap_flush(); cap = live; mute = 0; sink_win = 0; sink_run = 0; return; }
     sink_win = w; sink_run = r; cap = 1; mute = 1; cap_n = 0;
 }
 static void lcd_window(int x0, int y0, int x1, int y1)

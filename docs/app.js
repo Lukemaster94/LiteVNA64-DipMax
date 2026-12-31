@@ -145,57 +145,64 @@
     await drop(); idle(); say("The unit was unplugged. Start the bootloader again and repeat the check."); refresh();
   });
 
-  // Live monitor
-  const { parse, Console } = LvMonitor;
+  // Live control. Versions before max53 only show their screen: then a new picture is asked for again and again.
+  const { Console, Remote, controls } = LvMonitor;
   const screen = $("screen").getContext("2d");
   let watching = null;
   const tell = (text, bad) => { $("monMsg").textContent = text; $("monMsg").className = bad ? "bad" : ""; };
-  const watch = (on) => { $("mon").textContent = on ? "Stop" : "Start the monitor"; $("led").classList.toggle("on", on); };
+  const watch = (on) => { $("mon").textContent = on ? "Disconnect" : "Connect the unit"; $("led").classList.toggle("on", on); };
+  const operate = (on) => { $("desk").classList.toggle("can", on); for (const id of ["ml", "mp", "mr", "mb"]) $(id).disabled = !on; };
 
-  async function demoScreens() {
-    const names = ["menu", "check", "smith-chart", "tune", "compare", "bands", "fault", "theme-phosphor"], c = document.createElement("canvas");
-    c.width = LvMonitor.W; c.height = LvMonitor.H;
-    const g = c.getContext("2d", { willReadFrequently: true }), texts = [];
-    for (const name of names) {
-      const img = [...document.images].find((i) => i.dataset.name === name);
-      await img.decode();
-      g.drawImage(img, 0, 0);
-      texts.push(DemoUnit.captureText(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height));
-    }
-    return texts;
+  // The pretend unit runs the program of "Try DipMax here"
+  async function demoUnit() {
+    const bytes = window.DIPMAX_WASM ? Uint8Array.from(atob(window.DIPMAX_WASM), (c) => c.charCodeAt(0)) : await (await fetch("demo.wasm")).arrayBuffer();
+    return new DemoUnit.Console(LvDemo.load(await WebAssembly.compile(bytes), () => {}), new URLSearchParams(location.search).get("demo") === "old");
   }
 
   async function monitor() {
-    if (watching) { watching.stop = true; $("monInfo").textContent = "Stopping"; return; }
+    if (watching) { watching.stop = true; if (watching.remote) watching.remote.end(); $("monInfo").textContent = "Disconnecting"; return; }
     let port;
     tell("");
-    try { port = demo ? new DemoUnit.Console(await demoScreens()) : await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x1209, usbProductId: 0x0001 }] }); }
+    try { port = demo ? await demoUnit() : await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x1209, usbProductId: 0x0001 }] }); }
     catch (e) { tell(e.name === "NotFoundError" ? "No unit was picked. Switch it on normally, without the jog, and wait for the main menu." : e.message, e.name !== "NotFoundError"); return; }
-    const me = watching = { stop: false }, u = new Unit(port), c = new Console(u);
+    const me = watching = { stop: false }, u = new Unit(port), tag = demo ? "Demo" : "Live";
+    const c = new Console(u, (w) => { screen.putImageData(new ImageData(w.rgba, w.w, w.h), w.x, w.y); $("save").disabled = false; }, () => { if (me.remote) me.remote.refresh(); });
     watch(true); $("monInfo").textContent = "Waiting for the unit";
     try {
       try { await u.open(); } catch (e) { throw new Error("The port could not be opened. Close other programs that use the unit, then try again." + LINUX); }
       let version = await c.ask("version");
-      if (!version.startsWith("Dip")) version = await c.ask("version");   // another program may have left a line half typed
+      if (!version.includes("Dip")) version = await c.ask("version");   // another program may have left a line half typed
       if (!/Dip(Max|Stick)/.test(version)) throw new Error("This unit does not answer like DipMax.");
-      let frames = 0, misses = 0;
-      while (!me.stop) {
-        const began = performance.now();
-        let windows = [];
-        try { windows = parse(await c.ask("capture")); misses = 0; }
-        catch (e) { if (e.message !== "damaged picture" || ++misses > 3) throw e; }
-        for (const w of windows) screen.putImageData(new ImageData(w.rgba, w.w, w.h), w.x, w.y);
-        if (windows.length) $("monInfo").textContent = demo ? `Demo, picture ${++frames}` : `Live, picture ${++frames}, took ${((performance.now() - began) / 1000).toFixed(1)} s`;
-        $("save").disabled = !frames;
-        for (let i = 0; i < 7 && !me.stop; i++) await new Promise((r) => setTimeout(r, 100));   // leaves the unit time to measure
+      const name = (/\bmax\d+/.exec(version) || ["this version"])[0], remote = new Remote(c);
+      if (await remote.begin()) {
+        me.remote = remote; if (me.stop) remote.end();
+        operate(true); $("monInfo").textContent = `${tag}, ${name}. Click the screen or use the jog`;
+        await remote.run();
+      } else {
+        tell(`${name} only shows its screen here. To operate the unit from this page, it needs max53 or newer.`);
+        while (!me.stop) {
+          const began = performance.now();
+          await c.ask("capture");
+          $("monInfo").textContent = `${tag}, ${name}, picture took ${((performance.now() - began) / 1000).toFixed(1)} s`;
+          for (let i = 0; i < 7 && !me.stop; i++) await new Promise((r) => setTimeout(r, 100));   // leaves the unit time to measure
+        }
       }
-      tell("Stopped. The last picture stays.");
+      tell("Disconnected. The last picture stays.");
     } catch (e) { tell(e.message, true); }
+    operate(false);
     await u.close();
     watching = null; watch(false); $("monInfo").textContent = "Not connected";
   }
   $("mon").onclick = monitor;
   $("mon").disabled = !can;
+  operate(false);
+  controls($("screen"), { left: "ml", right: "mr", push: "mp", back: "mb" }, (what, repeat, x, y) => {
+    if (!watching || !watching.remote) return null;                    // not connected: the keys stay the page's
+    if (watching.remote.send(what === "tap" ? `tap ${x} ${y}` : "jog " + what, repeat) && what === "tap") {
+      const p = $("ping"); p.style.left = 13.453 + 71.749 * x / LvMonitor.W + "%"; p.style.top = 19.75 + 60 * y / LvMonitor.H + "%";
+      p.classList.remove("go"); void p.offsetWidth; p.classList.add("go");             // the unit answers a moment later: show that the tap counted
+    }
+  });
   $("save").hidden = !!window.DIPMAX_DEMO;
   $("save").onclick = () => $("screen").toBlob((b) => {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: "dipmax-screen.png" });

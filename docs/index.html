@@ -11,7 +11,7 @@
 <body>
 <header class="wall">
   <nav class="in">
-    <a href="#try">Try it</a><a href="#install">Install</a><a href="#monitor">Live monitor</a><a href="#jobs">What it can do</a><a href="#before">Read first</a><a href="#back">Going back</a>
+    <a href="#try">Try it</a><a href="#install">Install</a><a href="#monitor">Live control</a><a href="#jobs">What it can do</a><a href="#before">Read first</a><a href="#back">Going back</a>
     <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax">GitHub</a>
   </nav>
   <div class="in hero">
@@ -149,15 +149,17 @@
 <section id="monitor" class="band wall">
   <div class="in watch">
     <div>
-      <h2>Live monitor</h2>
-      <p class="lead">See the unit's screen here, big enough for a workshop, a video or a talk.</p>
-      <p>Switch the unit on normally, without the jog, and plug it in. Then start the monitor and use the unit as always. The picture follows.</p>
-      <p class="keys"><button id="mon" class="btn">Start the monitor</button><button id="save" class="btn quiet" disabled>Save picture</button></p>
+      <h2>Live control</h2>
+      <p class="lead">Your unit's screen, big, and you can operate it from here.</p>
+      <p>Switch the unit on normally, without the jog, and plug it in. Then connect. Click the screen as you would tap it, or use the jog buttons. The unit itself keeps working as always.</p>
+      <p class="keys"><button id="mon" class="btn">Connect the unit</button><button id="save" class="btn quiet" disabled>Save picture</button></p>
       <p id="monMsg" role="status" aria-live="polite"></p>
-      <p class="small">A new picture comes between two sweeps. During a slow sweep that can take a few seconds, and measuring gets a little slower. The monitor only shows, you can't operate the unit from here.</p>
+      <p class="small">Operating needs DipMax max53 or newer. Older versions only show their screen, with a new picture between two sweeps.</p>
+      <p class="small">Keyboard: click the screen, then use the arrow keys, Enter and Esc. Touch calibration needs a finger on the unit.</p>
     </div>
-    <div class="desk">
-      <div class="tv"><svg viewBox="0 0 446 800" aria-hidden="true"><use href="#shell"/></svg><canvas id="screen" width="320" height="480" role="img" aria-label="Screen of the LiteVNA 64"></canvas></div>
+    <div class="desk" id="desk">
+      <div class="tv"><svg viewBox="0 0 446 800" aria-hidden="true"><use href="#shell"/></svg><canvas id="screen" width="320" height="480" tabindex="0" role="application" aria-label="Screen of your LiteVNA 64. Once connected, arrow keys turn the jog, Enter presses it, Escape goes back."></canvas><i id="ping"></i></div>
+      <div class="wheel" role="group" aria-label="Jog of your unit"><button id="ml" class="btn" aria-label="Jog left">&#9664;</button><button id="mp" class="btn">Press</button><button id="mr" class="btn" aria-label="Jog right">&#9654;</button><button id="mb" class="btn quiet">Hold: back</button></div>
       <p class="live"><i id="led"></i><span id="monInfo">Not connected</span></p>
     </div>
   </div>
@@ -264,7 +266,7 @@
       <div><h4>Cables and parts</h4><ul><li>Cable length and loss</li><li>Loss table by band</li><li>Coax impedance and velocity factor</li><li>Find Cable Fault</li><li>Coil / Capacitor</li><li>Loss / Gain, with a reference curve</li><li>Filter Check</li><li>Choke Check</li></ul></div>
       <div><h4>Measuring</h4><ul><li>50 kHz to 6.3 GHz</li><li>Averaging over 2, 4 or 8 sweeps</li><li>HOLD</li><li>Port extension</li><li>50 or 75 Ω reference</li><li>Clipped points measured again with less gain</li><li>Meters or feet</li></ul></div>
       <div><h4>microSD card</h4><ul><li>Screenshots: hold the jog for 2 seconds</li><li>Sweeps as .s1p and .csv</li><li>Four calibration sets</li><li>Backup of everything in one file</li></ul></div>
-      <div><h4>The unit itself</h4><ul><li>Touch or jog for everything</li><li>Three themes and brightness</li><li>Screen and jog can be turned round</li><li>Touch calibration</li><li>Country and band edges</li><li>Firmware update from the menu</li><li>USB console and live monitor</li></ul></div>
+      <div><h4>The unit itself</h4><ul><li>Touch or jog for everything</li><li>Three themes and brightness</li><li>Screen and jog can be turned round</li><li>Touch calibration</li><li>Country and band edges</li><li>Firmware update from the menu</li><li>USB console and live control</li></ul></div>
     </div>
   </div>
 </section>

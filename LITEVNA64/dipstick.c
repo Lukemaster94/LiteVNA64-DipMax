@@ -85,6 +85,7 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 #define OP_NONE  0
 #define OP_LEVER 1
 #define OP_TOUCH 2
+#define OP_LIVE  4                          // only to end a sweep: the picture is wanted
 #define EVT_BUTTON_SINGLE_CLICK 0x01
 #define EVT_BUTTON_DOWN_LONG    0x04
 #define EVT_UP   0x10
@@ -400,9 +401,11 @@ static uint16_t thru_unread, thru_warned;
 static bool dt_scan_on, dt_scan_armed, dt_scan_stop, dt_scan_tap;
 static int dt_scan_x, dt_scan_y;                      // where a touch stopped it (the layout grid), for dt_scan_taken()
 static void dt_scan_grab(void);                       // reads that position (below, with the touch code)
+static bool remote_poll(void);                        // something from the computer waits (below, with the jog)
 static bool dt_scan_poll(void) {
   if (!dt_scan_on || dt_scan_stop) return dt_scan_stop;
   int ra, rb;
+  if (remote_poll()) { dt_scan_stop = true; return true; }   // from the computer: the main loop carries it out
   bool key = lv_keys() != 0, down = key || lv_touch_raw(&ra, &rb);
   if (!down) dt_scan_armed = true;
   else if (dt_scan_armed) { dt_scan_stop = true; if (!key) dt_scan_grab(); }
@@ -701,6 +704,33 @@ static void lcd_set_rotation(uint8_t r) {
 static void lcd_bulk(int x, int y, int w, int h) { lv_blit(x, y, w, h, spi_buffer); }
 
 //------------------------------------------------------------------------------
+// Operated from a computer: the console's `tap`, `jog` and `live` (the web page's live control).
+// One press at a time waits in `remote`; the jog and touch code below take it as their own.
+// Those lines are read between two sweep points as well, so a press ends a sweep like a finger does.
+//------------------------------------------------------------------------------
+#define LIVE_MS 5000                        // no word for this long: whoever watched is gone
+static struct { uint8_t op; uint16_t key; bool back; int16_t x, y; } remote;   // op: OP_LEVER, OP_TOUCH or OP_NONE
+static bool live_on, live_new; static uint32_t live_at;   // live_new: the first picture goes out now, not after the sweep
+static void dt_ui_again(void);              // draw the screen again (below)
+static void live_set(bool on) {
+  live_on = live_new = on;
+  lv_live(on);
+  if (on) { redraw_request = REDRAW_ALL; dt_ui_again(); }
+}
+int dipstick_remote_is(const char *s) {
+  static const char *const names[] = {"live", "tap", "jog"};
+  for (int i = 0; i < 3; i++) { size_t n = strlen(names[i]); if (!strncmp(s, names[i], n) && (!s[n] || s[n] == ' ')) return 1; }
+  return 0;
+}
+static bool remote_poll(void) {
+  const char *l;
+  if (remote.op == OP_NONE && (l = lv_remote_line()) && dipstick_remote_is(l)) lv_remote_take();
+  if (live_on && lv_ms() - live_at > LIVE_MS) live_set(false);
+  return remote.op != OP_NONE;
+}
+static void remote_place(int x, int y);     // where that is on the layout grid (below)
+
+//------------------------------------------------------------------------------
 // The jog. Left and right move, and held they go on moving. The push (PB12) selects, and held
 // for KEY_HOLD_MS it is "back".
 //------------------------------------------------------------------------------
@@ -716,6 +746,7 @@ static uint8_t key_hold_left;               // that hold was to the left, or a l
 static int get_buttons(void) { return 0; }  // nothing counts as "still held": a hold is the push here, not a repeat
 
 static uint16_t btn_check(void) {
+  if (remote.op == OP_LEVER) { remote.op = OP_NONE; key_hold_left = remote.back; return remote.key; }
   int k = lv_keys();
   if (key_wait_up) { if (!k) key_wait_up = 0; return 0; }
   if (!k) { key_rep = 0; return 0; }
@@ -760,6 +791,7 @@ static int touch_sample(void) {
 }
 static bool dt_console_waiting(void) { return false; }
 static int touch_check(void) {
+  if (remote.op == OP_TOUCH && !touch_down) { remote.op = OP_NONE; remote_place(remote.x, remote.y); touch_down = 1; return EVT_TOUCH_PRESSED; }
   int now = touch_sample();
   if (now && !touch_down) {                 // two readings that agree, so a glitch is not a tap
     int x = touch_lx, y = touch_ly;
@@ -827,6 +859,11 @@ static void ui_touch_cal_exec(void) {
     cross(tx[s], ty[s], C_ACCENT);
     int held = 0, x = 0, y = 0;
     while (held < 8) {
+      if (remote_poll()) {                             // the jog from a computer skips as well; a tap from there is no touch to calibrate with
+        bool jog = remote.op == OP_LEVER;
+        remote.op = OP_NONE;
+        if (jog) goto out;
+      }
       if (lv_keys()) { while (lv_keys()) lv_sleep_ms(10); goto out; }
       int ra, rb;
       if (lv_touch_raw(&ra, &rb)) {
@@ -879,6 +916,8 @@ static void ui_enter_dfu(void) {
 
 static void input_poll(void) {
   int ra, rb;
+  if (remote_poll()) operation_requested |= remote.op;
+  if (live_new) { live_new = false; operation_requested |= OP_LIVE; }   // ends the sweep, and dt_ui_input() has nothing to do
   int k = lv_keys();
   if (key_wait_up) { if (!k) key_wait_up = 0; }
   else if (k) operation_requested |= OP_LEVER;
@@ -916,6 +955,12 @@ static bool sweep_wants_s21(void) {
 #endif
 
 //------------------------------------------------------------------------------
+static void dt_ui_again(void) { U.dirty = true; }
+static void remote_place(int x, int y) {    // dt_touch_to_portrait() the other way
+  if (DT_CFG_FLAGS & DT_FLAG_ROT_ALT) { touch_lx = LCD_WIDTH - 1 - y; touch_ly = x; }
+  else                                { touch_lx = y; touch_ly = LCD_HEIGHT - 1 - x; }
+}
+
 static uint8_t state;                       // 0 not started, 1 running, 2 stopped on a fault
 
 static void stop(const char *a, const char *b) {
@@ -1126,6 +1171,35 @@ void dipstick_screenshot(void) {
   lv_capture(1);
   dt_render();
   lv_capture(0);
+}
+
+// The console's `live`, `tap` and `jog`
+const char *dipstick_remote(const char *cmd, const char *args) {
+  if (state != 1) return "the menu is not showing";
+  while (*args == ' ') args++;
+  live_at = lv_ms();
+  if (cmd[0] == 'l') {
+    if (!strcmp(args, "off")) { live_set(false); return NULL; }
+    if (!live_on || !strcmp(args, "on")) live_set(true);    // `live on`: the whole screen once more
+    return NULL;
+  }
+  if (remote.op != OP_NONE) return "busy";
+  if (cmd[0] == 't') {
+    char *e, *e2;
+    long x = strtol(args, &e, 10), y = strtol(e, &e2, 10);
+    if (e == args || e2 == e || *e2 || x < 0 || x >= LV_W || y < 0 || y >= LV_H) return "tap 0-319 0-479";
+    remote.x = (int16_t)x; remote.y = (int16_t)y; remote.op = OP_TOUCH;
+    return NULL;
+  }
+  remote.back = !strcmp(args, "back");
+  // left goes back and right goes on, whichever way up the unit lies and whatever Settings > Jog says (dt_ui_input() swaps for both)
+  bool swap = !(DT_CFG_FLAGS & DT_FLAG_ROT_ALT) != !(DT_CFG_FLAGS & DT_FLAG_JOG_REV);
+  if (!strcmp(args, "left")) remote.key = swap ? EVT_UP : EVT_DOWN;
+  else if (!strcmp(args, "right")) remote.key = swap ? EVT_DOWN : EVT_UP;
+  else if (remote.back || !strcmp(args, "push")) remote.key = EVT_BUTTON_SINGLE_CLICK;
+  else return "jog left, right, push or back";
+  remote.op = OP_LEVER;
+  return NULL;
 }
 
 // The console's `erase`: everything DipStick keeps in flash (before going back to another firmware)

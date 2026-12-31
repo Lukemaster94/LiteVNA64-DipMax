@@ -135,6 +135,10 @@ int  lv_text_width(const char *s, int scale) { return text_w(s, scale); }
 void lv_capture(int on) { panel_epoch++; lcd_capture(on); }
 void lv_capture_sink(void (*win)(int, int, int, int), void (*run)(uint16_t, uint32_t)) { panel_epoch++; lcd_capture_sink(win, run); }
 
+void lv_live(int on) { panel_epoch++; lcd_live(on); }
+const char *lv_remote_line(void) { return usb_line(); }
+void lv_remote_take(void) { usb_take_line(); }
+
 /* PA5 is also DAC channel 2: full on as a plain output, below that an analog level. */
 void lv_backlight(int percent)
 {

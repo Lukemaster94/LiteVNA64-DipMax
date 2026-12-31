@@ -90,8 +90,8 @@ installed the same way, but calibrate again after a change.
 - Loss / Gain, Filter Check and Choke Check through PORT 2
 
 **On the computer**
-- [Live monitor](https://lukemaster94.github.io/LiteVNA64-DipMax/#monitor): the unit's screen on the web page, over USB. New, not yet tried
-  with a real unit
+- [Live control](https://lukemaster94.github.io/LiteVNA64-DipMax/#monitor): see and operate the unit on the web page, over USB. Needs max53 or
+  newer, older versions only show their screen. New, not yet tried with a real unit
 
 **On the unit**
 - Screenshots, results and backups on the microSD card, several calibration sets
@@ -122,8 +122,8 @@ You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 3. Find the port (`COM12` below, `/dev/ttyACM0` on Linux) and send the file. The dry
    run only checks:
    ```
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max52.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max52.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max53.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max53.bin
    ```
 4. The unit restarts into DipMax. Keep your hands off the jog while it does.
 5. Calibrate, then measure.

@@ -3,9 +3,6 @@
 #include <stdint.h>
 uint32_t dt_ext_get(void);
 void dt_ext_set(uint32_t ps);
-static void dfu_asked(void);
-#define __DFU_SOFTWARE_MODE__
-#define ui_enter_dfu dfu_asked                             // Settings > Firmware update, pressed twice
 #include "../sim/dt_sim.c"
 #define API(name) __attribute__((export_name(name)))
 
@@ -83,7 +80,6 @@ static void after_sweep(void) {
 // Two screens the unit draws outside DipMax's own: the touch calibration and the restart into the bootloader
 enum { RUNS, CROSSES, LEAVING, DARK };
 static int mode, crosses, touch_cals; static uint32_t left_at;
-static void dfu_asked(void) { mode = LEAVING; left_at = sim_now; }
 static const int16_t cross_at[3][2] = {{40, 60}, {280, 60}, {40, 420}};
 static void plain_screen(void) {
   dt_gfx_set_memory(dt_gfx_mem, sizeof dt_gfx_mem);
@@ -114,6 +110,7 @@ static void act_now(uint16_t op) {
   }
   operation_requested = op; dt_ui_input(); operation_requested = 0;
   dt_ui_draw(0);
+  if (dfu_runs) { dfu_runs = 0; mode = LEAVING; left_at = sim_now; }   // Settings > Firmware update, pressed twice
   if (touch_cal_runs != touch_cals) { touch_cals = touch_cal_runs; mode = CROSSES; crosses = 0; }
   if (mode) plain_screen();
 }

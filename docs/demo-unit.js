@@ -33,33 +33,46 @@
     }
   }
 
-  // A pretend LiteVNA 64 that runs DipMax: answers `version` and `capture` like the console does.
+  // A pretend LiteVNA 64 that runs DipMax: `run` is the demo's program (demo.js). It answers the console lines the page sends.
+  // old: a version without live control, which only knows `version` and `capture`.
   class DemoConsole extends DemoUnit {
-    constructor(screens) { super({ info: { usbVendorId: 0x1209, usbProductId: 1 } }); this.screens = screens; this.n = 0; this.line = ""; }
+    constructor(run, old) { super({ info: { usbVendorId: 0x1209, usbProductId: 1 } }); this.run = run; this.old = old; this.line = ""; this.ms = 5000; run.start(); }
+    say(text) { const data = new TextEncoder().encode(text); for (let i = 0; i < data.length; i += 4096) this.out.enqueue(data.slice(i, i + 4096)); }
+    async close() { clearInterval(this.timer); this.timer = 0; await super.close(); }
+    async open() { await super.open(); this.timer = setInterval(() => { this.run.tick(this.ms += 250); this.show(); }, 250); }
+    // What changed on the screen since last time, as the unit sends it
+    show(all) {
+      if (!this.live && !all) return;
+      const now = new Uint8Array(this.run.memory.buffer, this.run.screen(), 320 * 480 * 3), was = all ? null : this.was;
+      this.say(captureText(now, 320, 480, 16, 3, was)); this.was = now.slice();
+    }
     async take(bytes) {
       for (const b of bytes) {
         if (b !== 13) { this.line += String.fromCharCode(b); continue; }
-        const line = this.line; this.line = "";
+        const [cmd, a, c] = this.line.split(" "), line = this.line, u = this.run; this.line = "";
         if (!line) continue;                       // the unit says nothing to an empty line
-        let reply = "";
-        if (line === "version") reply = "DipMax (unofficial DipStick) for LiteVNA 64 demo\r\n";
-        if (line === "capture") reply = this.screens[Math.floor(this.n++ / 3) % this.screens.length];
-        const data = new TextEncoder().encode(reply + "ch> ");
-        for (let i = 0; i < data.length; i += 4096) this.out.enqueue(data.slice(i, i + 4096));
+        if (cmd === "version") this.say("DipMax (unofficial DipStick) for LiteVNA 64 " + (this.old ? "max50" : "max53") + " demo\r\n");
+        else if (cmd === "capture") this.show(true);
+        else if (this.old) this.say(cmd + "?\r\n");
+        else if (cmd === "live") { const all = a === "on" || !this.live; this.live = a !== "off"; if (this.live && all) this.show(true); }
+        else if (cmd === "tap") u.tap(+a, +c);
+        else if (cmd === "jog") { if (a === "push" || a === "back") u.push(a === "back" ? 1 : 0); else u.jog(a === "right" ? 1 : -1); }
+        this.say("ch> "); if (cmd !== "capture") this.show();
       }
     }
   }
-  // RGBA pixels as the text that `capture` sends, in bands like the unit draws them
-  function captureText(rgba, w, h, band = 40) {
+  // Pixels (n bytes each, red first) as the text that `capture` sends, in bands like the unit draws them. was: leave out bands that did not change
+  function captureText(px, w, h, band = 40, n = 4, was = null) {
     let s = "";
     for (let y = 0; y < h; y += band) {
-      const hh = Math.min(band, h - y);
+      const hh = Math.min(band, h - y), from = y * w * n, to = (y + hh) * w * n;
+      if (was) { let i = from; while (i < to && px[i] === was[i]) i++; if (i === to) continue; }
       s += `W 0 ${y} ${w - 1} ${y + hh - 1}\r\n`;
-      let last = -1, n = 0;
-      const end = () => { if (n) s += last.toString(16).padStart(4, "0") + "*" + n + " "; };
-      for (let i = y * w * 4; i < (y + hh) * w * 4; i += 4) {
-        const c = (rgba[i] >> 3) << 11 | (rgba[i + 1] >> 2) << 5 | rgba[i + 2] >> 3;
-        if (c === last) n++; else { end(); last = c; n = 1; }
+      let last = -1, k = 0;
+      const end = () => { if (k) s += last.toString(16).padStart(4, "0") + "*" + k + " "; };
+      for (let i = from; i < to; i += n) {
+        const c = (px[i] >> 3) << 11 | (px[i + 1] >> 2) << 5 | px[i + 2] >> 3;
+        if (c === last) k++; else { end(); last = c; k = 1; }
       }
       end(); s += "\r\nE\r\n";
     }

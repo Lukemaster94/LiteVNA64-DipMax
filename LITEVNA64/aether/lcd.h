@@ -20,6 +20,7 @@ void lcd_fill(int x, int y, int w, int h, uint16_t c);
 void lcd_blit(int x, int y, int w, int h, const uint16_t *px);
 void lcd_blit16(int x, int y, int w, int h, const uint16_t *px);
 void lcd_capture(int on);
+void lcd_live(int on);                       /* from now on a copy of everything drawn goes to the console */
 void lcd_capture_sink(void (*w)(int, int, int, int), void (*r)(uint16_t, uint32_t));   /* panel muted; 0 ends */
 void lcd_test_card(void);
 

@@ -127,6 +127,7 @@ void usb_report(void);
 void usb_reconnect(void);
 int  usb_enumerating(void);
 void usb_take_line(void);
+const char *usb_line(void);
 
 /* console.c */
 void console_line(char *line);

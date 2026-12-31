@@ -1,6 +1,7 @@
-"""Checks the browser installer without a unit: it must send the same bytes as lv_flash.py and refuse the wrong unit or file.
-Needs Node.js and pyserial."""
+"""Checks the web page without a unit: the installer must send the same bytes as lv_flash.py and refuse the wrong unit or file.
+On Linux with gcc the live control is also tried on the real firmware code, built for the PC. Needs Node.js and pyserial."""
 import importlib.util
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,4 +38,10 @@ lv_flash.flash(port, image.read_bytes(), False)
 with tempfile.TemporaryDirectory() as folder:
     sent = Path(folder) / "sent.bin"
     sent.write_bytes(port.log)
-    sys.exit(subprocess.run(["node", ROOT / "tools/web/test.js", sent]).returncode)
+    if subprocess.run(["node", ROOT / "tools/web/test.js", sent]).returncode:
+        sys.exit(1)
+    if not (sys.platform == "linux" and shutil.which("gcc")):
+        sys.exit("The rest needs Linux and gcc: the live control was not tried on the firmware code.")
+    unit = Path(folder) / "unit"
+    subprocess.run(["sh", ROOT / "tools/web/unit.sh", unit], check=True)
+    sys.exit(subprocess.run(["node", ROOT / "tools/web/live.js", unit]).returncode)

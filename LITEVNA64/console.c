@@ -26,6 +26,9 @@ void console_line(char *line)
     if (streq(line, "help")) {
         con_puts("version     what is running\r\n"
                  "capture     the screen as text (AetherVNA's host/screenshot.py makes a PNG)\r\n"
+                 "live        send everything drawn from now on, until 5 s pass without a word; again: live on, end: live off\r\n"
+                 "tap x y     touch the screen, 0 0 = top left, 319 479 = bottom right\r\n"
+                 "jog d       left, right, push or back\r\n"
                  "shot        the screen as a BMP on the microSD card (SCREENS folder)\r\n"
                  "erase       forget every DipStick setting and calibration\r\n"
                  "bootloader  restart ready for a firmware file\r\n"
@@ -56,6 +59,10 @@ void console_line(char *line)
 #endif
     else if (streq(line, "version")) con_puts("DipMax (unofficial DipStick) for LiteVNA 64 " DT_BUILD " " __DATE__ " " __TIME__ " (hardware layer: AetherVNA)\r\n");
     else if (streq(line, "capture")) dipstick_screenshot();
+    else if (dipstick_remote_is(line)) {
+        const char *bad = dipstick_remote(line, args);
+        if (bad) { con_puts("error: "); con_puts(bad); con_puts("\r\n"); }
+    }
     else if (streq(line, "shot")) {
         char n[16]; int r = dipstick_screenshot_sd(n);
         if (r == 1) { con_puts("saved SCREENS/"); con_puts(n); con_puts("\r\n"); }

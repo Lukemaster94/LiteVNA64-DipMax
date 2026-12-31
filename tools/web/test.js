@@ -8,13 +8,20 @@ const run=async(o,i=img)=>{const p=new U(o),u=new F.Unit(p);await u.open();let e
  const bad=(n,b)=>{try{F.checkImage(b)}catch(e){return console.log('ok file refused:',n,'|',e.message)}throw Error('accepted '+n)};
  const big=new Uint8Array(245760);big.set(img);bad('245760',big);as(!F.checkImage(big.subarray(0,245759)));bad('short',img.subarray(0,1000));bad('zeros',new Uint8Array(5000));
  const wrong=img.slice();wrong[5]=0x00;bad('entry below 0x08004000',wrong);
- // Live monitor: a picture through the console text and back
+ // Live control: a picture through the console text and back, a damaged one is noticed, and an answer right after a picture is found
  const M=require(D+'monitor.js'),W=320,H=480,px=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++)px.set([(i>>4&31)*255/31,(i>>9&63)*255/63,(i%7?0:31)*255/31,255].map(Math.round),i*4);
- const text=U.captureText(px,W,H),u=new F.Unit(new U.Console([text]));await u.open();const c=new M.Console(u);as((await c.ask('version')).startsWith('DipMax'));
- const back=M.parse(await c.ask('capture'));await u.close();as.equal(back.reduce((n,w)=>n+w.w*w.h,0),W*H);as(back.every(w=>w.rgba.every((v,i)=>Math.abs(v-px[((w.y+(i>>2)/w.w|0)*W+(i>>2)%w.w)*4+i%4])<9)));
- as.throws(()=>M.parse(text.replace(/\*\d+ /,'*9 ')),/damaged/);console.log('ok: live monitor');
+ const text=U.captureText(px,W,H),feed=(t,step)=>{const u={},got=[];let bad=0;const c=new M.Console(u,w=>got.push(w),()=>bad++);for(let i=0;i<t.length;i+=step)u.onData(new TextEncoder().encode(t.slice(i,i+step)));return{c,got,bad}};
+ {const {c,got,bad}=feed('DipMax\r\nch> '+text+'ch> ',61);as.equal(bad,0);as.equal(c.prompts,2);as.equal(got.reduce((n,w)=>n+w.w*w.h,0),W*H);as(got.every(w=>w.rgba.every((v,i)=>Math.abs(v-px[((w.y+(i>>2)/w.w|0)*W+(i>>2)%w.w)*4+i%4])<9)));}
+ {const {c,got,bad}=feed(text.replace(/\*\d+ /,'*9 ')+'ch> ',999);as(bad===1&&got.length===11&&c.prompts===1);}
+ {const cut=text.slice(0,3000)+text.slice(text.indexOf('W',1)),{c,got,bad}=feed(cut+'ch> ',500);as(bad===1&&got.length===11&&c.prompts===1);}
+ // The page's pretend unit, a new and an old version
+ const DM=require(D+'demo.js'),wasm=new WebAssembly.Module(fs.readFileSync(D+'demo.wasm'));let said='';
+ for(const old of [false,true]){const u=new F.Unit(new U.Console(DM.load(wasm,()=>{}),old));await u.open();let n=0;const c=new M.Console(u,()=>n++),r=new M.Remote(c);as((await c.ask('version')).startsWith('DipMax'));as.equal(await r.begin(),!old);
+  if(old){await c.ask('capture');as.equal(n,30);}else{as.equal(n,30);const run=r.run();r.send('jog right');r.send('tap 100 200');await new Promise(k=>setTimeout(k,300));as(n>30,'nothing changed');r.end();await run;}
+  await u.close();}
+ console.log('ok: live control');
  // The page's demo: starts, every shortcut opens, a run of taps and jog on each screen, and no screen check fails
- const DM=require(D+'demo.js');let said='';const dm=DM.load(new WebAssembly.Module(fs.readFileSync(D+'demo.wasm')),s=>said+=s);dm.start();let ms=9000;
+ const dm=DM.load(wasm,s=>said+=s);dm.start();let ms=9000;
  for(let i=0;i<DM.START.length;i++){dm.open(i);as.notEqual(dm.view(),0,DM.START[i]);for(let k=0;k<60;k++){dm.tick(ms+=250);if(k%3==0)dm.jog(k%2?1:-1);if(k%5==0)dm.push(k%4==3);dm.tap((k*97)%320,(k*193)%480);}}
  // Live readings move, HOLD keeps the picture (and the readings in it), RESUME goes on, the crosses take three taps, the restart goes dark
  {const d=DM.load(new WebAssembly.Module(fs.readFileSync(D+'demo.wasm')),s=>said+=s);d.start();let ms=1000;const run=n=>{for(let i=0;i<n;i++)d.tick(ms+=250)},pic=()=>Buffer.from(new Uint8Array(d.memory.buffer,d.screen(),460800)),big=p=>p.subarray(30*960,95*960);

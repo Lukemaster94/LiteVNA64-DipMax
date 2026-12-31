@@ -28,7 +28,7 @@ The number is in three places: `VERSION` in `LITEVNA64/compile.sh`, `DT_LITEVNA_
 ## Web page
 
 `docs/` is the page at <https://lukemaster94.github.io/LiteVNA64-DipMax/>. A push to `main` puts it online at once,
-so test first: `python3 tools/web/test.py` must end with `ok: demo`. That proves nothing about a real unit.
+so test first: `python3 tools/web/test.py` must end with `ok: live control on the firmware code`. That proves nothing about a real unit.
 
 After a release:
 
@@ -37,7 +37,7 @@ After a release:
 3. Rebuild the demo: `sh tools/web/demo.sh` (needs `pip install ziglang`).
 4. Run the test.
 
-- The live monitor reads the console command `capture`. Keep that text format, or change `docs/monitor.js` with it.
+- The live control uses the console commands `live`, `tap`, `jog` and `capture`. Keep their text format, or change `docs/monitor.js` with it.
 - Once the page has installed DipMax on a real unit, remove the "only with a pretend unit" notes on the page and in both READMEs.
 
 More: [ARCHITECTURE.md](doc/ARCHITECTURE.md), [DESIGN_SYSTEM.md](doc/DESIGN_SYSTEM.md).
