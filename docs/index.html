@@ -35,27 +35,37 @@
 <section id="install" class="band">
   <div class="in bench">
     <div class="stage">
-      <svg aria-hidden="true" id="unit" viewBox="0 0 300 560" data-screen="splash">
+      <svg aria-hidden="true" id="unit" viewBox="0 -24 300 612" data-screen="splash">
         <defs>
           <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".4" stop-color="#ffe08a"/><stop offset="1" stop-color="#94640f"/></linearGradient>
-          <linearGradient id="case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4452"/><stop offset="1" stop-color="#1d1922"/></linearGradient>
+          <linearGradient id="case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3940"/><stop offset=".5" stop-color="#26252b"/><stop offset="1" stop-color="#19181d"/></linearGradient>
+          <!-- The LiteVNA 64 seen from the front, drawn after photos of a real one. Its screen is 320 x 480 at 60, 158. -->
+          <g id="shell">
+            <rect x="94" y="12" width="26" height="38" rx="3" fill="url(#gold)"/><path d="M94 18h26M94 23h26M94 28h26M94 33h26M94 38h26M94 43h26" stroke="#7a5010" stroke-width="1.5"/><path d="M88 48h38v22h-38z" fill="url(#gold)"/><path d="M100 48v22M115 48v22" stroke="#7a5010" stroke-width="1.5"/><rect x="310" y="12" width="26" height="38" rx="3" fill="url(#gold)"/><path d="M310 18h26M310 23h26M310 28h26M310 33h26M310 38h26M310 43h26" stroke="#7a5010" stroke-width="1.5"/><path d="M304 48h38v22h-38z" fill="url(#gold)"/><path d="M316 48v22M331 48v22" stroke="#7a5010" stroke-width="1.5"/>
+            <path d="M6 54Q6 36 24 36H34Q42 36 45 43L55 61Q58 66 64 66H376Q382 66 385 61L395 43Q398 36 406 36H416Q434 36 434 54V764Q434 788 410 788H30Q6 788 6 764Z" transform="translate(9 12)" fill="#08040b" opacity=".5"/>
+            <g fill="#0d0c10" stroke="#5b5863"><path d="M432 518h5q3 0 3 3v22q0 3-3 3h-5z"/><path d="M432 642h4l4 5v12l-4 5h-4z"/></g>
+            <path d="M434 523h6M434 528h6M434 533h6M434 538h6" stroke="#8b8794"/>
+            <path d="M6 54Q6 36 24 36H34Q42 36 45 43L55 61Q58 66 64 66H376Q382 66 385 61L395 43Q398 36 406 36H416Q434 36 434 54V764Q434 788 410 788H30Q6 788 6 764Z" fill="url(#case)" stroke="#6b6874" stroke-width="1.5"/>
+            <path d="M58 144H382L396 158V640L382 654H58L44 640V158Z" fill="#0a090c"/>
+            <path d="M396 158V640L382 654L380 638V158Z" fill="#302f36"/><path d="M382 654H58L60 638H380Z" fill="#26252b"/>
+            <path d="M396 158V640L382 654H58" fill="none" stroke="#5b5863"/>
+            <rect x="56" y="154" width="328" height="488" rx="5" fill="#020103"/>
+            <g class="print"><text transform="translate(84 78) rotate(90)" font-size="17">PORT2</text><text transform="translate(110 96) rotate(90)" font-size="15">S21</text>
+              <text transform="translate(274 90) rotate(90)" font-size="15">S11</text><text transform="translate(340 78) rotate(90)" font-size="17">PORT1</text>
+              <text x="184" y="100" font-size="15">+10dBm RF</text><text x="184" y="119" font-size="15">10VDC Max</text>
+              <path d="M140 84H110M116 79L106 84L116 89M272 78H328M294 78V102H320M314 97L324 102L314 107M152 116L165 93L178 116ZM165 100V108M165 111V113"/></g>
+          </g>
           <clipPath id="glass"><rect x="40" y="78" width="220" height="330" rx="3"/></clipPath>
         </defs>
-        <path id="cable" d="M150 470C150 520 120 548 60 548H-400"/>
-        <g fill="url(#gold)"><rect x="70" y="4" width="30" height="42" rx="3"/><rect x="200" y="4" width="30" height="42" rx="3"/></g>
-        <g stroke="#7a5010" stroke-width="1.5"><path d="M70 12h30M70 18h30M70 24h30M70 30h30M200 12h30M200 18h30M200 24h30M200 30h30"/></g>
-        <rect x="16" y="44" width="276" height="420" rx="20" fill="#08040b" opacity=".55"/>
-        <rect x="12" y="38" width="276" height="420" rx="20" fill="url(#case)"/>
-        <rect x="13" y="39" width="274" height="418" rx="19" fill="none" stroke="#81798c" stroke-opacity=".5"/>
-        <rect x="32" y="70" width="236" height="346" rx="7" fill="#050208"/>
+        <path id="cable" d="M150 520C150 560 120 578 60 578H-400"/>
+        <use href="#shell" transform="translate(-1.25 -30.6) scale(.6875)"/>
         <g clip-path="url(#glass)">
           <rect x="40" y="78" width="220" height="330" fill="#08050b"/>
           <g class="s splash"><rect x="40" y="78" width="220" height="330" fill="#1c0d24"/><image href="img/dipmax.webp" x="44" y="96" width="212" height="232"/><text x="150" y="362" class="t1">LiteVNA 64</text><text x="150" y="382" class="t2">Unofficial, from DipStick</text></g>
           <image class="s menu" href="img/menu.png" x="40" y="78" width="220" height="330"/>
           <path d="M40 78H150L60 408H40Z" fill="#fff" opacity=".05"/>
         </g>
-        <text x="150" y="442" class="t3">LiteVNA 64</text>
-        <g id="plug"><rect x="138" y="458" width="24" height="16" rx="3" fill="#c9c2d2"/><rect x="132" y="470" width="36" height="24" rx="5" fill="#2e2736"/></g>
+        <g id="plug"><rect x="138" y="509" width="24" height="16" rx="3" fill="#c9c2d2"/><rect x="132" y="520" width="36" height="24" rx="5" fill="#2e2736"/></g>
       </svg>
       <p id="unitSays"></p>
       <div class="wire"><h3>On the wire</h3><button id="copy" class="link">Copy log</button><pre id="log" tabindex="0" aria-label="Log of what was sent and received">Nothing sent yet.</pre></div>
@@ -124,8 +134,8 @@
       <p class="small">A new picture comes between two sweeps. During a slow sweep that can take a few seconds, and measuring gets a little slower. The monitor only shows, you can't operate the unit from here.</p>
     </div>
     <div class="desk">
-      <div class="tv"><div class="glass"><canvas id="screen" width="320" height="480" role="img" aria-label="Screen of the LiteVNA 64"></canvas></div><p><i id="led"></i><span id="monInfo">Not connected</span></p></div>
-      <div class="foot"></div>
+      <div class="tv"><svg viewBox="0 0 446 800" aria-hidden="true"><use href="#shell"/></svg><canvas id="screen" width="320" height="480" role="img" aria-label="Screen of the LiteVNA 64"></canvas></div>
+      <p class="live"><i id="led"></i><span id="monInfo">Not connected</span></p>
     </div>
   </div>
 </section>
