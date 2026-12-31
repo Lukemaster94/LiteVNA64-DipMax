@@ -44,5 +44,9 @@ wrong files and units, and that the monitor and the demo work. It needs Python 3
 | 0x08004000 | DipMax. Must end 4 KB below 0x08040000 |
 | 0x08050000 and up | Settings and calibrations |
 
+## Shared with the original
+
 `vna_modules/` and `FatFs/` keep the original project's paths, so its fixes still merge. Its files for
-other analyzers are not in this repository. Details: [LITEVNA64/README.md](../LITEVNA64/README.md).
+other analyzers are not in this repository. Its credits and licences are in [CREDITS.md](CREDITS.md).
+
+More technical details: [LITEVNA64/README.md](../LITEVNA64/README.md).

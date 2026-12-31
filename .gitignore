@@ -2,10 +2,6 @@
 .DS_Store
 .dep
 build*
-test
-python
-*.py
-*.ipynb
+__pycache__/
 TAGS
 .emacs-dirvars
-*png

@@ -5,9 +5,9 @@
 > install steps see the [main README](../README.md).
 
 DipStick as its own firmware for Zeenko's **LiteVNA 64** (4" touch screen,
-50 kHz to 6.3 GHz). The screens and the analyzer are the same source files the
-NanoVNA-H4 build uses (`vna_modules/dt_*.c`). The panel is 480 x 320, the H4's
-own size, so they are drawn one to one in the H4's fonts.
+50 kHz to 6.3 GHz). The screens and the analyzer (`vna_modules/dt_*.c`) come from the
+original DipStick and keep its file names, so its fixes can still be taken over.
+The panel is 480 x 320, the size they were drawn for.
 
 The LiteVNA ships with closed firmware. This port stands on
 [AetherVNA](https://github.com/aethersdr/AetherVNA), the AetherSDR project's
@@ -60,7 +60,7 @@ sources, 24 MHz reference, 480 x 320 screen). Its notes say the wiring was
 not checked against any other revision or any other LiteVNA model (62, 67).
 This port drives exactly the same pins, so the same limit applies.
 
-## What works differently from the H4
+## Good to know
 
 - **The jog push is read** (PB12, low when pressed; AetherVNA's notes say it cannot
   be read, but a probe build on a 64-0.3.3 unit showed that line change). A click
@@ -77,10 +77,10 @@ This port drives exactly the same pins, so the same limit applies.
 - **Frequencies go up to 6.3 GHz** (the original port stopped at 3 GHz). Calibration ranges:
   HF, VHF/UHF, LoRa/33cm, 1 to 3 GHz and 3 to 6.3 GHz, plus Everything, "this band only"
   and a Custom range you type.
-- **"Everything" calibration** (the H4's rough one over 1.5 to 1000 MHz) has its own slot,
+- **"Everything" calibration** (a rough one over 1.5 to 1000 MHz) has its own slot,
   and so has "This band only".
 - **No starter calibrations.** Calibrate a range before trusting a reading.
-- **Sweeps are slower than on the H4**: AetherVNA's settling times are set for
+- **A sweep takes a few seconds**: AetherVNA's settling times are set for
   accuracy: by its figures about 19 ms a point below 100 MHz and 25 ms above
   (an estimate, not yet timed on a unit), so a 201-point
   sweep takes 4 to 5 seconds. Tune Mode (one frequency) updates many times a

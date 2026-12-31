@@ -38,7 +38,6 @@ After a release:
 4. Run the test.
 
 - The live monitor reads the console command `capture`. Keep that text format, or change `docs/monitor.js` with it.
-- `docs/img/*` is caught by `.gitignore`: add new pictures with `git add -f`.
 - Once the page has installed DipMax on a real unit, remove the "only with a pretend unit" notes on the page and in both READMEs.
 
 More: [ARCHITECTURE.md](doc/ARCHITECTURE.md), [DESIGN_SYSTEM.md](doc/DESIGN_SYSTEM.md).

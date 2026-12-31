@@ -137,8 +137,8 @@ def emit(fonts, cpath, hpath, scale=1.0):
 
 
 if __name__ == '__main__':
-    # dtfont.py [outdir]            -> dt_fonts.c and dt_fonts.h (the H4 and the 2.8" NanoVNA-H)
-    # dtfont.py [outdir] 1.5        -> dt_fonts_x15.c only (same names and header, bigger glyphs)
+    # dtfont.py [outdir]            -> dt_fonts.c and dt_fonts.h, for vna_modules/
+    # dtfont.py [outdir] 1.5        -> dt_fonts_x15.c only (bigger glyphs, for denser screens; not used by DipMax)
     out = sys.argv[1] if len(sys.argv) > 1 else '.'
     scale = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
     if scale == 1.0:
