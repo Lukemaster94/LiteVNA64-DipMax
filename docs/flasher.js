@@ -10,6 +10,7 @@
   const TIMEOUT = 5000;
   const REGS = [0xf0, 0xf1, 0xf2, 0xf3, 0xf4];
   const hex = (n, w) => "0x" + n.toString(16).padStart(w || 2, "0");
+  const dump = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function checkImage(image) {
@@ -43,7 +44,7 @@
   }
 
   class Unit {
-    constructor(port) { this.port = port; this.buf = []; this.wake = null; this.lost = false; }
+    constructor(port, log) { this.port = port; this.log = log || (() => {}); this.buf = []; this.wake = null; this.lost = false; }
 
     async open() {
       await this.port.open({ baudRate: 115200, bufferSize: 4096 });
@@ -89,9 +90,12 @@
       await this.write(new Uint8Array(8));     // brings the protocol to a known state
       await sleep(50);
       this.buf.length = 0;
-      await this.write(Uint8Array.from(REGS.flatMap((r) => [0x10, r])));
+      const ask = REGS.flatMap((r) => [0x10, r]);
+      this.log("TX " + dump(ask));
+      await this.write(Uint8Array.from(ask));
       const reply = await this.read(REGS.length);
       if (!reply) throw new Error("No answer. Is this the right port, and is the unit in its bootloader?");
+      this.log("RX " + dump(reply));
       return Object.fromEntries(REGS.map((r, i) => [r, reply[i]]));
     }
 
@@ -103,13 +107,18 @@
       let started = false;
       try {
         started = true;
-        await this.write(Uint8Array.of(0x22, 0xe0, a & 255, (a >> 8) & 255, (a >> 16) & 255, a >>> 24));
+        const start = [0x22, 0xe0, a & 255, (a >> 8) & 255, (a >> 16) & 255, a >>> 24], blocks = Math.ceil(image.length / BLOCK);
+        this.log(`TX ${dump(start)}  write from ${hex(a, 8)}`);
+        await this.write(Uint8Array.from(start));
         for (let at = 0; at < image.length; at += BLOCK) {
           await this.write(blockCommand(image.subarray(at, at + BLOCK)));
-          if (!(await this.read(1))) throw new Error(`No answer after ${at} of ${image.length} bytes.`);
+          const ack = await this.read(1), block = `${String(at / BLOCK + 1).padStart(3)}/${blocks}  ${hex(a + at, 8)}`;
+          if (!ack) { this.log(`TX ${block}  no answer`); throw new Error(`No answer after ${at} of ${image.length} bytes.`); }
+          this.log(`TX ${block}  RX ${dump(ack)}`);
           onProgress(Math.min(at + BLOCK, image.length), image.length);
         }
       } catch (e) { e.incomplete = started; throw e; }
+      this.log("TX 20 ef 5e  restart");
       try { await this.write(Uint8Array.of(0x20, 0xef, 0x5e)); await sleep(300); } catch (e) { /* it restarts at once */ }
     }
 

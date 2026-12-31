@@ -11,7 +11,7 @@
 <body>
 <header class="wall">
   <nav class="in">
-    <a href="#install">Install</a><a href="#screens">Screens</a><a href="#before">Read first</a><a href="#back">Going back</a>
+    <a href="#install">Install</a><a href="#screens">Screens</a><a href="#hood">Under the hood</a><a href="#before">Read first</a><a href="#back">Going back</a>
     <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax">GitHub</a>
   </nav>
   <div class="in hero">
@@ -23,13 +23,19 @@
       <p class="small">Unofficial. Not made, tested or supported by Dude Tested or Zeenko. For the official firmware go to <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a>.</p>
     </div>
   </div>
+  <dl class="in spec">
+    <div><dt>Range</dt><dd>50 kHz to 6.3 GHz</dd></div>
+    <div><dt>Processor</dt><dd>AT32F403A at 96 MHz</dd></div>
+    <div><dt>Signal sources</dt><dd>MS5351M, 2 x MAX2871</dd></div>
+    <div><dt>Firmware</dt><dd id="kb"></dd></div>
+  </dl>
 </header>
 
 <main>
 <section id="install" class="band">
   <div class="in bench">
-    <div class="stage" aria-hidden="true">
-      <svg id="unit" viewBox="0 0 300 560" data-screen="splash">
+    <div class="stage">
+      <svg aria-hidden="true" id="unit" viewBox="0 0 300 560" data-screen="splash">
         <defs>
           <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".4" stop-color="#ffe08a"/><stop offset="1" stop-color="#94640f"/></linearGradient>
           <linearGradient id="case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4452"/><stop offset="1" stop-color="#1d1922"/></linearGradient>
@@ -52,6 +58,7 @@
         <g id="plug"><rect x="138" y="458" width="24" height="16" rx="3" fill="#c9c2d2"/><rect x="132" y="470" width="36" height="24" rx="5" fill="#2e2736"/></g>
       </svg>
       <p id="unitSays"></p>
+      <div class="wire"><h3>On the wire</h3><button id="copy" class="link">Copy log</button><pre id="log" tabindex="0" aria-label="Log of what was sent and received">Nothing sent yet.</pre></div>
     </div>
 
     <div class="steps">
@@ -75,6 +82,7 @@
           <h3>Check the unit</h3>
           <p>Your browser asks for a port. Pick the one that appeared when you plugged the unit in. This step only reads, it changes nothing.</p>
           <button id="check" class="btn" disabled>Connect and check</button>
+          <table><tbody id="regs"></tbody></table>
           <ul id="facts"></ul>
         </li>
         <li id="s4">
@@ -82,6 +90,16 @@
           <p>Takes a short while. Leave the cable in and this page open.</p>
           <button id="go" class="btn" disabled>Install</button>
           <div id="bar" role="progressbar" aria-label="Installing" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+          <p id="rate" class="mono"></p>
+          <div class="map">
+            <div class="flash" aria-hidden="true"><i class="lock"></i><i class="app"><b id="sent"></b></i><i class="gap"></i><i class="data"></i></div>
+            <ul>
+              <li class="lock"><code>0x08000000</code> Zeenko's bootloader, never written</li>
+              <li class="app"><code>0x08004000</code> Firmware, this is what gets written</li>
+              <li class="gap"><code>0x08040000</code> Limit, no file reaches past here</li>
+              <li class="data"><code>0x08050000</code> Settings and calibrations, not touched</li>
+            </ul>
+          </div>
         </li>
       </ol>
       <p id="msg" role="status" aria-live="polite"></p>
@@ -100,10 +118,23 @@
     <h2>One big number first</h2>
     <p class="lead">Everything works by touch and by jog. Pictures from the PC simulator, with made-up readings.</p>
     <div class="shots">
-      <figure><img src="img/check.png" width="320" height="480" alt="Antenna Check: SWR 1.30, GREAT, shorten 0.7 percent" loading="lazy"><figcaption><b>Antenna Check</b>SWR, a word for it, and whether to cut or lengthen.</figcaption></figure>
-      <figure><img src="img/scan.png" width="320" height="480" alt="Scan Bands screen" loading="lazy"><figcaption><b>Scan Bands</b>Every band at a glance, from 160 m to 5.8 GHz.</figcaption></figure>
-      <figure><img src="img/menu.png" width="320" height="480" alt="Main menu" loading="lazy"><figcaption><b>Main menu</b>Pick a job, not a setting.</figcaption></figure>
-      <figure><img src="img/advanced.png" width="320" height="480" alt="Advanced menu" loading="lazy"><figcaption><b>Advanced</b>Cables, coils, filters and PORT 2, up to 6.3 GHz.</figcaption></figure>
+      <figure><img src="img/check.png" width="320" height="480" alt="Antenna Check: SWR 1.30, GREAT, shorten 0.7 percent"><figcaption><b>Antenna Check</b>SWR, a word for it, and whether to cut or lengthen.</figcaption></figure>
+      <figure><img src="img/scan.png" width="320" height="480" alt="Scan Bands screen"><figcaption><b>Scan Bands</b>Every band at a glance, from 160 m to 5.8 GHz.</figcaption></figure>
+      <figure><img src="img/menu.png" width="320" height="480" alt="Main menu"><figcaption><b>Main menu</b>Pick a job, not a setting.</figcaption></figure>
+      <figure><img src="img/advanced.png" width="320" height="480" alt="Advanced menu"><figcaption><b>Advanced</b>Cables, coils, filters and PORT 2, up to 6.3 GHz.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="hood" class="band">
+  <div class="in">
+    <h2>Under the hood</h2>
+    <p class="lead">The page speaks the open NanoVNA V2 update protocol over Web Serial. One install is four kinds of message.</p>
+    <div class="frames">
+      <div><h3>1. Who are you?</h3><p class="hex"><i>10 f0</i><i>10 f1</i><i>10 f2</i><i>10 f3</i><i>10 f4</i></p><p>Reads five registers. Firmware major <code>ff</code> means the bootloader is running. Anything else, and the page stops here.</p></div>
+      <div><h3>2. Write from here</h3><p class="hex"><i>22 e0</i><i class="y">00 40 00 08</i></p><p>Sets the start address <code>0x08004000</code>, lowest byte first. That is right behind the bootloader.</p></div>
+      <div><h3>3. Data, block by block</h3><p class="hex"><i>28 e4</i><i class="y">ff</i><i class="d">255 bytes</i><i class="d">…</i><i>0d</i></p><p>1200 bytes a block, in pieces of up to 255. The page waits for the unit's answer before it sends the next block.</p></div>
+      <div><h3>4. Restart</h3><p class="hex"><i>20 ef</i><i class="y">5e</i></p><p>Sent only after the last block is confirmed. The unit starts the new firmware.</p></div>
     </div>
   </div>
 </section>
@@ -152,7 +183,7 @@
   <div class="in">
     <p>DipMax is made by <a href="https://github.com/Lukemaster94">Lukemaster94</a>. It stands on <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a> by Dude Tested and Friends, eriksalo's LiteVNA 64 port, <a href="https://github.com/aethersdr/AetherVNA">AetherVNA</a> by the AetherSDR project, <a href="https://github.com/DiSlord/NanoVNA-D">NanoVNA-D</a> by DiSlord and the original <a href="https://github.com/ttrftech/NanoVNA">NanoVNA</a> by edy555. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#credits">Everyone who helped</a>.</p>
     <p>The idea of installing from the browser comes from <a href="https://nanovna-dipstick.com/">nanovna-dipstick.com</a>. This page has its own code and pictures.</p>
-    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/dipmax-max50">Source of this version</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
+    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/dipmax-max50">Source of this version</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/ATKINSON-MONO-LICENSE.txt">Atkinson Hyperlegible Mono</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
   </div>
 </footer>
 <script src="flasher.js"></script>

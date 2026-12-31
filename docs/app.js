@@ -4,7 +4,7 @@
   // New version: put the tested release file in firmware/ and change this line and the links in index.html.
   const FW = { name: "max50", file: "firmware/LiteVNA64_DipMax-max50.bin", size: 226632, sha: "cebd2941838d82f96ea0d67d02da91b27ce54d8f55fe9df470ccc7a564efb709" };
 
-  const { Unit, checkImage, refusal } = LvFlasher;
+  const { Unit, checkImage, refusal, MAX_SIZE, FLASH_START, REGS, hex } = LvFlasher;
   const $ = (id) => document.getElementById(id);
   const demo = window.DIPMAX_DEMO || new URLSearchParams(location.search).has("demo");
   const can = demo || "serial" in navigator;
@@ -13,6 +13,9 @@
   const say = (text, kind) => { $("msg").textContent = text; $("msg").className = kind || ""; };
   const done = (step, on) => $(step).classList.toggle("done", on);
   const show = (screen, text, plugged) => { $("unit").dataset.screen = screen; $("unit").classList.toggle("plugged", plugged); $("unitSays").textContent = text; };
+  const lines = [];
+  const log = (line) => { lines.push(line); $("log").textContent = lines.join("\n"); $("log").scrollTop = $("log").scrollHeight; };
+  const fill = (n) => { $("sent").style.width = (n / MAX_SIZE) * 100 + "%"; };
   const idle = () => show("splash", "", false);
 
   function refresh() {
@@ -42,11 +45,11 @@
     return bytes;
   }
 
-  async function drop() { const u = unit; unit = null; $("facts").replaceChildren(); if (u) await u.close(); }
+  async function drop() { const u = unit; unit = null; $("facts").replaceChildren(); $("regs").replaceChildren(); if (u) await u.close(); }
 
   async function check() {
     let port;
-    say(""); finished = false; $("bar").hidden = true;
+    say(""); finished = false; $("bar").hidden = true; $("rate").textContent = "";
     try { port = demo ? new DemoUnit({ delay: 18 }) : await navigator.serial.requestPort(); }
     catch (e) {
       if (e.name === "NotFoundError") say("No port was picked. If the list was empty, start the bootloader again and use a USB cable that carries data.");
@@ -54,7 +57,8 @@
       return;
     }
     busy = true; refresh();
-    const u = new Unit(port);
+    const u = new Unit(port, log);
+    fill(0); log(`-- check, ${label}${demo ? ", demo" : ""}`);
     try {
       const ids = port.getInfo();
       if (ids.usbVendorId === 0x1209 && ids.usbProductId === 0x0001) throw new Error(refusal({ 0xf0: 2, 0xf1: 1, 0xf2: 2, 0xf3: 0 }));
@@ -65,34 +69,44 @@
       const no = refusal(id);
       if (no) throw new Error(no);
       unit = u;
-      const facts = ["The unit is in its bootloader", "Hardware revision " + id[0xf2], own ? `${label}: built for this processor and address` : `${label}: checksum matches the release`];
+      const names = ["Device variant", "Protocol", "Hardware revision", "Firmware major, ff = bootloader", "Firmware minor"];
+      $("regs").replaceChildren(...REGS.map((r, i) => {
+        const row = document.createElement("tr");
+        row.append(...[hex(r), names[i], hex(id[r])].map((t) => Object.assign(document.createElement("td"), { textContent: t })));
+        return row;
+      }));
+      const facts = [own ? `${label}: built for this processor and address` : `${label}: checksum matches the release`];
       $("facts").replaceChildren(...facts.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
       show("boot", "Blank screen: the bootloader is waiting.", true);
       say("Everything fits. Nothing has been written yet.");
-    } catch (e) { await u.close(); idle(); say(e.message, "bad"); }
+    } catch (e) { await u.close(); idle(); log("-- " + e.message); say(e.message, "bad"); }
     busy = false; refresh();
   }
 
   async function install() {
     const u = unit, bar = $("bar");
     let lock = null;
+    const began = performance.now();
     busy = true; refresh(); say("Installing. Leave the cable in and keep this page open.");
     bar.hidden = false; bar.firstElementChild.style.width = "0";
     try { lock = await navigator.wakeLock.request("screen"); } catch (e) { /* only a comfort */ }
     try {
       await u.flash(image, (n, all) => {
         const p = Math.floor((n / all) * 100);
-        bar.firstElementChild.style.width = p + "%"; bar.setAttribute("aria-valuenow", p);
+        bar.firstElementChild.style.width = p + "%"; bar.setAttribute("aria-valuenow", p); fill(n);
+        $("rate").textContent = `${hex(FLASH_START + n, 8)}  ${n} of ${all} bytes`;
         $("unitSays").textContent = `${p} % sent. The screen stays blank.`;
       });
       finished = true;
+      const s = (performance.now() - began) / 1000;
+      log(`-- ${image.length} bytes in ${s.toFixed(1)} s, ${(image.length / 1000 / s).toFixed(0)} kB/s`);
       if (own) { show("boot", "The unit is restarting.", true); say("Every block was confirmed, and the unit is restarting. Keep your hands off the jog while it does.", "good"); }
       else {
         show("menu", "The main menu, a few seconds later.", true);
         say(`${label} is on its way up: every block was confirmed, and the unit is restarting. Keep your hands off the jog while it does. Then look under Settings > Device > About for ${FW.name}, and calibrate before you measure.`, "good");
       }
     } catch (e) {
-      show("boot", "", true);
+      show("boot", "", true); log("-- " + e.message);
       say(e.incomplete
         ? e.message + " The firmware on the unit is incomplete, but its bootloader is untouched. Switch the unit off, start the bootloader again (step 2) and repeat the install."
         : e.message, "bad");
@@ -102,6 +116,11 @@
     busy = false; refresh();
   }
 
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("log").textContent); $("copy").textContent = "Copied"; }
+    catch (e) { $("copy").textContent = "Copying was refused"; }
+    setTimeout(() => { $("copy").textContent = "Copy log"; }, 2000);
+  };
   $("c1").onchange = $("c2").onchange = refresh;
   $("check").onclick = check;
   $("go").onclick = install;
@@ -127,6 +146,7 @@
 
   $("ver").textContent = FW.name;
   $("size").textContent = `${FW.file.split("/").pop()}, ${FW.size} bytes`;
+  $("kb").textContent = `${FW.name}, ${(FW.size / 1000).toFixed(0)} kB`;
   $("sha").textContent = FW.sha;
   $("dl").href = FW.file;
   $("demoNote").hidden = !demo;
