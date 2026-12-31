@@ -1,8 +1,8 @@
 // The installer page: files, steps and messages. The protocol is in flasher.js. Part of DipMax, GPL-3.0-or-later.
 {
   "use strict";
-  // New version: put the tested release file in firmware/ and change this line and the links in index.html.
-  const FW = { name: "max50", file: "firmware/LiteVNA64_DipMax-max50.bin", size: 226632, sha: "cebd2941838d82f96ea0d67d02da91b27ce54d8f55fe9df470ccc7a564efb709" };
+  // New version: put its file in firmware/ and change this line and the links in index.html.
+  const FW = { name: "max53", file: "firmware/LiteVNA64_DipMax-max53.bin", size: 229172, sha: "06a4839f9b99e91988e72cfc1a552e54c57c6890b41f6af83a77b44d00de322d" };
 
   const { Unit, checkImage, refusal, MAX_SIZE, FLASH_START, REGS, hex } = LvFlasher;
   const $ = (id) => document.getElementById(id);
@@ -41,7 +41,7 @@
       if (!r.ok) throw new Error("The firmware file could not be loaded. Reload the page and try again.");
       bytes = new Uint8Array(await r.arrayBuffer());
     }
-    if (bytes.length !== FW.size || (await sha256(bytes)) !== FW.sha) throw new Error("The firmware file did not arrive as released. Reload the page and try again.");
+    if (bytes.length !== FW.size || (await sha256(bytes)) !== FW.sha) throw new Error("The firmware file did not arrive whole. Reload the page and try again.");
     checkImage(bytes);
     return bytes;
   }
@@ -76,7 +76,7 @@
         row.append(...[hex(r), names[i], hex(id[r])].map((t) => Object.assign(document.createElement("td"), { textContent: t })));
         return row;
       }));
-      const facts = [own ? `${label}: built for this processor and address` : `${label}: checksum matches the release`];
+      const facts = [own ? `${label}: built for this processor and address` : `${label}: checksum matches the file of this page`];
       $("facts").replaceChildren(...facts.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
       show("boot", "Blank screen: the bootloader is waiting.", true);
       say("Everything fits. Nothing has been written yet.");

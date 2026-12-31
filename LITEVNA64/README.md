@@ -20,7 +20,7 @@ the PORT 2 screens read PORT 2 as AetherVNA does. DipStick
 takes the place of AetherVNA's own screens. See
 [issue #25](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/25).
 
-**The source here is max53, which has only run in the PC simulator. The released version is max50.**
+**The source here is max53, which has only run in the PC simulator. The web page installs it. The released version, tested on a unit, is max50.**
 
 **Status: DipMax max50 passes the PC simulator and has run on one unit, labelled 64-0.3.3.
 The THRU step and Loss / Gain were last checked there with max48, whose measuring code is the same.** It has not been run on a 64-0.3, 64-0.3.1 or 64-0.3.2. Which readings have been compared with

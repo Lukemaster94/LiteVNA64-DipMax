@@ -95,7 +95,7 @@
       <h2>Install DipMax <span id="ver"></span></h2>
       <p id="demoLink" class="small">Want to see the steps first? <a href="?demo#install">Run the install with a pretend unit</a>.</p>
       <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
-      <p class="note">New: this installer has only run with a pretend unit so far, the first test on a real LiteVNA 64 is under way. Until then, <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install with Python</a>.</p>
+      <p class="note"><b>max53 is a test version.</b> It has passed the PC simulator but has not run on a real LiteVNA 64 yet, and neither has this installer. The last version tested on a unit is <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/releases/tag/dipmax-max50">max50</a>: download its file and pick it under “Send another file” below, or <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install it with Python</a>.</p>
       <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
       <ol>
         <li id="s1">
@@ -154,7 +154,7 @@
       <p>Switch the unit on normally, without the jog, and plug it in. Then connect. Click the screen as you would tap it, or use the jog buttons. The unit itself keeps working as always.</p>
       <p class="keys"><button id="mon" class="btn">Connect the unit</button><button id="save" class="btn quiet" disabled>Save picture</button></p>
       <p id="monMsg" role="status" aria-live="polite"></p>
-      <p class="note">New: live control has only run on a PC with a pretend unit so far, not on a real LiteVNA 64. Operating needs DipMax max53, which is not released yet. Older versions, max50 included, only show their screen, with a new picture between two sweeps.</p>
+      <p class="note">New: live control has only run on a PC with a pretend unit so far, not on a real LiteVNA 64. Operating needs DipMax max53 or newer. Older versions only show their screen, with a new picture between two sweeps.</p>
       <p class="small">Keyboard: click the screen, then use the arrow keys, Enter and Esc. Touch calibration needs a finger on the unit.</p>
     </div>
     <div class="desk" id="desk">
@@ -276,7 +276,7 @@
     <div>
       <h2>Before you flash</h2>
       <ul>
-        <li><b>Tested on one unit</b>, labelled 64-0.3.3. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
+        <li><b>Tested on one unit</b>, labelled 64-0.3.3, up to max50. max53 has not run on a unit yet. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
         <li><b>It runs the processor at 96 MHz.</b> The official DipStick uses 48 MHz.</li>
         <li><b>Calibrate first.</b> There are no factory calibrations in it.</li>
         <li><b>Hobby project, no warranty.</b> You install it at your own risk.</li>
@@ -305,7 +305,7 @@
       <h2>What this page does</h2>
       <p>It sends the file over USB, straight from your browser. Nothing is uploaded. It writes only to a unit that answers as hardware revision 2 from its bootloader. That is an internal number, not the version on the label.</p>
       <p>The bootloader confirms every block, but it can't read the firmware back. So check the version yourself: Settings &gt; Device &gt; About.</p>
-      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max50.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
+      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max53.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
     </div>
   </div>
 </section>
@@ -315,7 +315,7 @@
   <div class="in">
     <p>DipMax is made by <a href="https://github.com/Lukemaster94">Lukemaster94</a>. It stands on <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">DipStick</a> by Dude Tested and Friends, eriksalo's LiteVNA 64 port, <a href="https://github.com/aethersdr/AetherVNA">AetherVNA</a> by the AetherSDR project, <a href="https://github.com/DiSlord/NanoVNA-D">NanoVNA-D</a> by DiSlord and the original <a href="https://github.com/ttrftech/NanoVNA">NanoVNA</a> by edy555. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#credits">Everyone who helped</a>.</p>
     <p>The idea of installing from the browser comes from <a href="https://nanovna-dipstick.com/">nanovna-dipstick.com</a>. This page has its own code and pictures.</p>
-    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/dipmax-max50">Source of this version</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/ATKINSON-MONO-LICENSE.txt">Atkinson Hyperlegible Mono</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
+    <p>Free under <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/blob/main/LICENSE">GPL v3 or later</a>. <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/8a2aa40">Source of this version</a>. Fonts: <a href="fonts/ATKINSON-LICENSE.txt">Atkinson Hyperlegible</a>, <a href="fonts/ATKINSON-MONO-LICENSE.txt">Atkinson Hyperlegible Mono</a>, <a href="fonts/PERMANENT-MARKER-LICENSE.txt">Permanent Marker</a>.</p>
   </div>
 </footer>
 <script src="flasher.js"></script>

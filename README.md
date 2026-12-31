@@ -91,7 +91,7 @@ installed the same way, but calibrate again after a change.
 
 **On the computer**
 - [Live control](https://lukemaster94.github.io/LiteVNA64-DipMax/#monitor): see and operate the unit on the web page, over USB. Needs max53 or
-  newer, which is not released yet. Older versions only show their screen. New, not yet tried with a real unit
+  newer, which the web page installs. Older versions only show their screen. New, not yet tried with a real unit
 
 **On the unit**
 - Screenshots, results and backups on the microSD card, several calibration sets
@@ -99,14 +99,15 @@ installed the same way, but calibrate again after a change.
 
 ## Install
 
-Read [this](#read-this-before-you-flash) first. Both ways send the same file to the unit's own bootloader.
+Read [this](#read-this-before-you-flash) first. Both ways send the firmware to the unit's own bootloader.
 
 ### From the browser
 
 Open **<https://lukemaster94.github.io/LiteVNA64-DipMax/>** on a computer in a current Chrome, Edge or Firefox
 and follow the steps. Nothing to download or install. On Linux your account must be in the group `dialout`.
 
-This way is new and has only run with a pretend unit so far. If you want the tested way, use Python.
+The page installs max53, a test version that has not run on a real unit yet, and the page itself has only run with a
+pretend unit. If you want the tested way, use Python with [max50](https://github.com/Lukemaster94/LiteVNA64-DipMax/releases/tag/dipmax-max50).
 
 ### With Python
 
