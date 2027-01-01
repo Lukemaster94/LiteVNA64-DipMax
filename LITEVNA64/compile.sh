@@ -6,7 +6,7 @@
 # Works in any POSIX shell, Git Bash on Windows included; `make` runs the same script.
 set -e
 cd "$(dirname "$0")"
-VERSION=max56
+VERSION=max57
 CROSS=${CROSS:-arm-none-eabi-}
 OUT=build/LiteVNA64_DipMax-$VERSION
 CPU="-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard"

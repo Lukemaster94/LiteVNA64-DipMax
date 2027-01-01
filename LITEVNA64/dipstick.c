@@ -271,20 +271,29 @@ static void config_load(void) {
   if (c->magic == LV_MAGIC && c->checksum == checksum(c, offsetof(config_t, checksum))) config = *c;
 }
 
+// The sum over 8 KB of slow flash is taken once per slot, not on every look: a list of bands asks a thousand times.
+// Whatever writes a slot clears its bit first, so what was just written is summed again. An erased slot has no magic.
+static uint8_t slot_good;
+_Static_assert(SAVEAREA_MAX <= 8, "a bit for every calibration slot");
 static const properties_t *get_properties(int id) {
   if (id < 0 || id >= SAVEAREA_MAX) return NULL;
   const properties_t *p = (const properties_t *)SLOT_ADDR(id);
-  if (p->magic != LV_CAL_MAGIC || p->checksum != checksum(p, offsetof(properties_t, checksum))) return NULL;
+  if (p->magic != LV_CAL_MAGIC) return NULL;
+  if (!(slot_good >> id & 1)) {
+    if (p->checksum != checksum(p, offsetof(properties_t, checksum))) return NULL;
+    slot_good |= (uint8_t)(1u << id);
+  }
   return p;
 }
 static bool caldata_verify(int id) { return get_properties(id) != NULL; }
 static int caldata_save(int id) {
   if (id < 0 || id >= SAVEAREA_MAX) return -1;
+  slot_good &= (uint8_t)~(1u << id);
   current_props.magic = LV_CAL_MAGIC;
   current_props.checksum = checksum(&current_props, offsetof(properties_t, checksum));
   return lv_flash_erase(SLOT_ADDR(id), 0x2000) && lv_flash_write(SLOT_ADDR(id), &current_props, sizeof current_props) ? 0 : -1;
 }
-void caldata_clear(uint32_t id) { if (id < SAVEAREA_MAX) lv_flash_erase(SLOT_ADDR(id), 0x2000); }   // Calibrate > CLEAR
+void caldata_clear(uint32_t id) { if (id < SAVEAREA_MAX) { slot_good &= (uint8_t)~(1u << id); lv_flash_erase(SLOT_ADDR(id), 0x2000); } }   // Calibrate > CLEAR
 static int load_properties(int id) {
   const properties_t *p = get_properties(id);
   if (!p) return -1;
