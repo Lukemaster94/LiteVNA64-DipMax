@@ -158,7 +158,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu
                                   // 4" V2_2, which builds the 2.0 features (NANOVNA_V2/Makefile DT_FEATURES)
 #endif
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
-#define DT_LITEVNA_VERSION "max57"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
+#define DT_LITEVNA_VERSION "max58"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
 #if defined(DT_FV2)
 #if defined(DT_DEEPVNA)           // DeepVNA 101: its own version number (the same number is in NANOVNA_F_V2/Makefile)
 #undef DT_FV2_VERSION
@@ -2731,6 +2731,7 @@ static void dt_build_model(void) {
     if (U.set_arm && U.sel < 6) { M.items[U.sel].value = "press again"; M.items[U.sel].value_warn = 1; }
     M.n_items = 6;
     M.note = U.sel == 5 ? (U.set_arm == 1 ? "SAVE again replaces the backup file."
+           : U.set_msg && !strcmp(U.set_msg, "no cal in unit") ? "The unit has no calibration now, so the backup file on the card was kept."
            : U.set_arm == 2 ? "The file is good. LOAD again puts everything in it back: settings, results, favourites and calibrations. A slot that is empty in the file is emptied here."
            : "Settings, saved results, favourites, targets, country and every calibration in one file on the card.")
            : U.set_arm == 1 ? "SAVE again replaces this set with the calibrations in the unit."
@@ -5448,11 +5449,14 @@ static int dt_sd_backup(void) {
 }
 
 // Each valid DIPSTICK/SLOTn.CAL goes back into slot n; mark != 0 labels them.
-// Returns the number restored, or -1 with no card
+// Returns the number restored, or -1 with no card (LiteVNA 64: -4 if the flash did not take one)
 static int dt_sd_restore(uint8_t mark) {
   char name[20];
   if (f_mount(fs_volume, "", 1) != FR_OK) return -1;
   int n = 0;
+#ifdef DT_LITEVNA
+  int bad = 0;
+#endif
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     UINT r = 0;
     dt_sd_name(name, id);
@@ -5466,12 +5470,19 @@ static int dt_sd_restore(uint8_t mark) {
     DT_LOG("sd restore %d: %s", id, ok ? "ok" : "skip");
     if (!ok) continue;
     if (mark) current_props._reserved = mark;
+#ifdef DT_LITEVNA
+    if (caldata_save(id) != 0) { bad++; continue; }   // not in the flash: not restored
+#else
     caldata_save(id);
+#endif
     n++;
   }
   // Back to a calibration that matches what is on screen
   if (dt_band >= 0) dt_select_band(dt_band);
   else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
+#ifdef DT_LITEVNA
+  if (bad) return -4;
+#endif
   return n;
 }
 #else
@@ -5702,7 +5713,8 @@ static bool dt_sd_read_cal(const char *name) {
 }
 
 // Set s replaces the unit's calibrations: its slots are written, the others cleared. Nothing changes
-// unless the set holds at least one good calibration. Returns the number loaded, 0 if none, -1 with no card
+// unless the set holds at least one good calibration. Returns the number loaded, 0 if none, -1 with no card,
+// -4 if the flash did not take one
 static int dt_sets_load(int s) {
   char name[24];
   uint8_t good = 0;
@@ -5712,17 +5724,17 @@ static int dt_sets_load(int s) {
     if (dt_sd_read_cal(name)) good |= (uint8_t)(1 << id);
   }
   if (!good) return 0;
-  int n = 0;
+  int n = 0, bad = 0;
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     dt_set_path(name, s, id);
-    if ((good >> id & 1) && dt_sd_read_cal(name)) { caldata_save(id); n++; }
+    if ((good >> id & 1) && dt_sd_read_cal(name)) { if (caldata_save(id) == 0) n++; else bad++; }
     else caldata_clear(id);
   }
   DT_LOG("set load %d: %d", s, n);
   // Back to a calibration that matches what is on screen
   if (dt_band >= 0) dt_select_band(dt_band);
   else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
-  return n;
+  return bad ? -4 : n;
 }
 
 
@@ -5809,12 +5821,18 @@ static int dt_bk_load(int apply) {
   for (int id = 0; ok && id < SAVEAREA_MAX; id++) {
     if (!(mask >> id & 1)) { caldata_clear(id); continue; }
     ok = dt_bk_rd(&current_props, sizeof(properties_t));
-    if (ok && DT_SD_PROPS_OK(&current_props)) { caldata_save(id); n++; } else bad++;
+    if (ok && DT_SD_PROPS_OK(&current_props) && caldata_save(id) == 0) n++; else bad++;
   }
   f_close(fs_file);
   if (dt_band >= 0) dt_select_band(dt_band);
   else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
   return ok && !bad ? n : -4;
+}
+// True if SAVE may replace the backup file. A unit without any calibration (just after CLEAR or a firmware
+// change, say) replaces only a file that is good and has none either: an earlier backup with calibrations stays
+static bool dt_bk_may_replace(void) {
+  for (int id = 0; id < SAVEAREA_MAX; id++) if (get_properties(id)) return true;
+  return dt_bk_load(0) == 0;
 }
 // SAVE and LOAD on the whole-backup row
 static void dt_bk_key(int k) {
@@ -5823,6 +5841,7 @@ static void dt_bk_key(int k) {
   if (!U.set_card) dt_sets_scan();
   if (!U.set_card) { U.set_arm = 0; U.set_msg = "no card"; return; }
   if (k == 1) {
+    if (U.set_state[5] && !dt_bk_may_replace()) { U.set_arm = 0; U.set_msg = "no cal in unit"; return; }
     if (U.set_state[5] && U.set_arm != 1) { U.set_arm = 1; U.set_msg = NULL; return; }
     U.set_arm = 0;
     int n = dt_bk_save();
@@ -5872,7 +5891,7 @@ static void dt_sets_key(int k) {
     if (U.set_arm != 2) { U.set_arm = 2; U.set_msg = NULL; return; }
     U.set_arm = 0;
     int n = s == 4 ? dt_sd_restore(0) : dt_sets_load(s);
-    if (n < 0) U.set_msg = "no card";
+    if (n < 0) U.set_msg = n == -4 ? "write failed" : "no card";
     else if (!n) U.set_msg = "no good cal";
     else { char *p = dt_fmt_uint(msg, n); strcpy(p, " loaded"); U.set_msg = msg; }
   }

@@ -95,7 +95,7 @@ This port drives exactly the same pins, so the same limit applies.
 - **Backups on the SD card:** Settings > SD card > Saved calibrations, or the last row of Calibrate. Four
   sets (DIRECT, KIT CABLES, CABLE A, CABLE B) hold the unit's calibrations, in `DIPSTICK/SET1` to `SET4`.
   EVERYTHING puts settings, saved results, favourites, targets, country and every calibration in one file,
-  `DIPSTICK/ALL.DSB`. "Old backup" only loads the `DIPSTICK/SLOTn.CAL` files of an earlier version. The card
+  `DIPSTICK/ALL.DSB`. Without any calibration in the unit, SAVE keeps a file that has some (since max58). "Old backup" only loads the `DIPSTICK/SLOTn.CAL` files of an earlier version. The card
   is FAT32 or exFAT. Put the card in before switching on, or
   wait a moment after pushing it in. One card tried here (a Lexar microSDHC E-Series 32 GB) held the touch controller's data line high once it was
   started, so every tap read as the corner: the result line then says "card blocks touch"; use the jog, or take

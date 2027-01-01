@@ -282,8 +282,10 @@ static uint32_t sim_props_sum(const properties_t *p) {
   return h;
 }
 #endif
+static int sim_save_fail;              // a bit per slot: the flash does not take it, the slot is erased
 static int caldata_save(int id) {
 #ifdef DT_LITEVNA
+  if (sim_save_fail >> id & 1) { sim_props_fresh = 0; slot_used[id] = false; return -1; }
   if (sim_props_fresh) { sim_props_fresh = 0; slots[id] = current_props; slots[id].checksum = sim_props_sum(&slots[id]); slot_used[id] = true; return 0; }
   memset(&slots[id], 0, sizeof slots[id]);
   slots[id]._cal_frequency0 = cal_frequency0; slots[id]._cal_frequency1 = cal_frequency1;
@@ -1897,7 +1899,7 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max57"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max58"));
   { int me = 0, dude = 0; const char *s; int bx, by, bw, bh;
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }
@@ -2039,6 +2041,36 @@ static int dt_sim_litevna(void) {
       expect("when the swap fails the old backup is still there, whole, and the error shows red",
              f2 >= 0 && sim_sd[f2].size == was && sim_sd_find("DIPSTICK/ALL.TMP") < 0 && sim_sd_find("DIPSTICK/ALL.OLD") < 0 && M.items[5].value_warn == 9);
       sim_rename_fail = 0; keyl("BACK"); dt_go(V_SETS, 5); dt_build_model(); }
+    // SAVE on a unit without any calibration: a backup that has some stays (max58)
+    { dt_go(V_SETS, 5); U.set_arm = 0; U.set_msg = NULL;
+      int f3 = sim_sd_find("DIPSTICK/ALL.DSB"); size_t len = sim_sd[f3].size;
+      uint8_t *was = malloc(len); memcpy(was, sim_sd[f3].data, len);
+      #define BK_SAME() (sim_sd_find("DIPSTICK/ALL.DSB") == f3 && sim_sd[f3].size == len && !memcmp(sim_sd[f3].data, was, len))
+      caldata_clear(0); caldata_clear(1);
+      int w1 = sim_sd_writes; keyl("SAVE"); dt_build_model();
+      expect("no calibration in the unit: SAVE keeps the backup that has some and says why, in red",
+             U.set_arm == 0 && !strcmp(M.items[5].value, "no cal in unit") && M.items[5].value_warn == 9 && M.note && strstr(M.note, "was kept") && sim_sd_writes == w1 && BK_SAME());
+      dt_render(); shot("lv_sets_all_nocal"); expect("it fits", !dt_gfx_overflow());
+      keyl("SAVE"); keyl("SAVE"); expect("pressing again does not get past it", U.set_arm == 0 && sim_sd_writes == w1 && BK_SAME());
+      lv_cal(1); dt_go(V_SETS, 5); keyl("SAVE"); expect("with a calibration it asks as before", U.set_arm == 1 && sim_sd_writes == w1);
+      caldata_clear(0); dt_build_model(); keyl("CONFIRM"); expect("the second press checks it again", U.set_arm == 0 && sim_sd_writes == w1 && BK_SAME());
+      sim_sd[f3].data[40] ^= 0x10; keyl("SAVE"); expect("a file that cannot be read is kept too", U.set_arm == 0 && sim_sd_writes == w1); sim_sd[f3].data[40] ^= 0x10;
+      // LOAD: a slot the flash does not take is not reported as loaded
+      sim_save_fail = 2; keyl("LOAD"); dt_build_model(); keyl("CONFIRM"); dt_build_model();
+      expect("whole backup, one slot not written: write failed, in red", !strcmp(M.items[5].value, "write failed") && M.items[5].value_warn == 9 && slot_used[0] && !slot_used[1]);
+      sim_save_fail = 0; keyl("LOAD"); dt_build_model(); keyl("CONFIRM"); dt_build_model();
+      expect("the same LOAD with a good flash: 2 calibrations", !strcmp(M.items[5].value, "2 cal, all back") && slot_used[0] && slot_used[1]);
+      for (int s = 0; s <= 4; s += 4) {                      // the DIRECT set and the old backup, two slots each
+        dt_go(V_SETS, s); dt_build_model(); sim_save_fail = 2; keyl("LOAD"); dt_build_model(); keyl("CONFIRM"); dt_build_model();
+        expect(s ? "old backup, one slot not written: write failed" : "a set, one slot not written: write failed", !strcmp(M.items[s].value, "write failed") && M.items[s].value_warn == 9 && !slot_used[1]);
+        sim_save_fail = 0; keyl("LOAD"); dt_build_model(); keyl("CONFIRM"); dt_build_model();
+        expect("...and with a good flash: 2 loaded", !strcmp(M.items[s].value, "2 loaded") && slot_used[0] && slot_used[1]);
+      }
+      // settings only: no calibration in the file either, nothing to lose
+      f_unlink("DIPSTICK/ALL.DSB"); caldata_clear(0); caldata_clear(1); dt_go(V_SETTINGS, S_SETS); dt_select(); dt_go(V_SETS, 5); dt_build_model();
+      keyl("SAVE"); dt_build_model(); expect("no backup yet: a unit without a calibration can still save its settings", !strcmp(M.items[5].value, "saved") && sim_sd_find("DIPSTICK/ALL.DSB") >= 0);
+      w1 = sim_sd_writes; keyl("SAVE"); expect("...and replace that file, which has none either", U.set_arm == 1); dt_build_model(); keyl("CONFIRM"); expect("...after the second press", sim_sd_writes == w1 + 1);
+      free(was); lv_cal(1); lv_cal(2); dt_go(V_SETS, 5); }
     memcpy(fake_flash, page_a, sizeof page_a); DT_CFG_THEME = 0;
   }
 #endif
