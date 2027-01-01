@@ -32,6 +32,6 @@ const run=async(o,i=img)=>{const p=new U(o),u=new F.Unit(p);await u.open();let e
  d.open(0);const wait=pic();run(7);const live=pic();as(!big(live).equals(big(wait)),'no reading after 1.75 s');run(12);as(!pic().equals(live),'the readings stand still');
  d.tap(30,465);const held=pic();run(20);as(pic().equals(held),'HOLD does not hold');d.tap(30,465);run(20);as(!pic().equals(held),'RESUME does not go on');
  d.open(7);d.tap(100,40);d.tap(100,192);const c0=pic();d.tap(40,60);d.tap(280,60);as(!pic().equals(c0));d.tap(40,420);as(!pic().equals(c0));
- d.open(7);d.tap(100,154);d.tap(100,40);as(!d.dark());d.tap(100,40);run(12);as(d.dark(),'the restart into the bootloader');}
+ d.open(7);d.tap(100,232);d.tap(100,40);as(!d.dark());d.tap(100,40);run(12);as(d.dark(),'the restart into the bootloader');}
  as(!/FAIL/.test(said),said.slice(0,400));console.log('ok: demo');
 })().catch(e=>{console.error('FAIL',e);process.exit(1)});

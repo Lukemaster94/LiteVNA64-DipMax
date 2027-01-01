@@ -10,9 +10,9 @@ DipStick turns the analyzer into an antenna tester: pick a band, read one big
 number. DipMax is my own version of it, with everything I wanted to have on the
 unit. Free, open source, for anyone who feels like trying it.
 
-| Main menu | Antenna Check | Scan Bands | Advanced |
+| Main menu | Antenna Check | Scan Bands | More Tools |
 |---|---|---|---|
-| ![Main menu](doc/dipmax/menu.png) | ![Antenna Check](doc/dipmax/check.png) | ![Scan Bands](doc/dipmax/scan.png) | ![Advanced](doc/dipmax/advanced.png) |
+| ![Main menu](doc/dipmax/menu.png) | ![Antenna Check](doc/dipmax/check.png) | ![Scan Bands](doc/dipmax/scan.png) | ![More Tools](doc/dipmax/advanced.png) |
 
 *Pictures from the PC simulator, with made-up readings.*
 
@@ -68,6 +68,7 @@ installed the same way, but calibrate again after a change.
 
 **Known limits**
 
+- Below 1.5 MHz nothing has been checked on a unit yet.
 - After the THRU step, check that Loss / Gain reads close to 0 dB with the same cable. If
   the step says CLIPPED OR WEAK READING, check the cable and measure again.
 - Find Cable Fault has not been tried with a long cable.
@@ -76,7 +77,8 @@ installed the same way, but calibrate again after a change.
 
 **Measuring**
 - Antenna Check, Scan Bands, Tune Mode, SWR, Smith and R + jX charts
-- Bands from 160 m to 5.8 GHz, plus a custom range you type yourself, up to 6.3 GHz
+- Scan Bands over all bands, your Favourites or one list
+- Bands from 2200 m to 5.8 GHz, by list or by frequency, plus a custom range you type yourself, 50 kHz to 6.3 GHz
 - Averaging over 2, 4 or 8 sweeps, HOLD, port extension, 50 or 75 ohm reference
 
 **Antenna questions**
@@ -107,8 +109,9 @@ Open **<https://lukemaster94.github.io/LiteVNA64-DipMax/>** on a computer in a c
 and follow the steps. Nothing to download or install. On Linux your account must be in the group `dialout`.
 
 The page has a version history to pick from, back to max48, and you can switch between them at any time. It starts with
-max53, which was installed and operated from the page on one real unit (64-0.3.3). Measurements were last checked on
-that unit with max50 and older.
+max57, which runs on one real unit (64-0.3.3). There the LOAD reads SWR 1.0 to 1.1 on 40 m, 2 m and 70 cm.
+Before you go from max57 back to an older version, take the bands that are new in max57 out of your Favourites: the
+older ones do not know them.
 
 ### With Python
 
@@ -124,8 +127,8 @@ You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 3. Find the port (`COM12` below, `/dev/ttyACM0` on Linux) and send the file. The dry
    run only checks:
    ```
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max53.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max53.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max57.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max57.bin
    ```
 4. The unit restarts into DipMax. Keep your hands off the jog while it does.
 5. Calibrate, then measure.

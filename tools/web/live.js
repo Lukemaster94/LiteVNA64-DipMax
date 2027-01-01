@@ -23,6 +23,7 @@ class Firmware {
   // Sends a press and says how long it took until the picture changed
   const press = async (line, wait = 3000) => { const was = pic(), t = Date.now(); as(r.send(line)); while (Date.now() - t < wait) { await sleep(5); if (!was.equals(fb)) { const ms = Date.now() - t; await sleep(150); return ms; } } throw new Error("nothing changed after " + line); };
   const same = async (line) => { const was = pic(); as(r.send(line)); await sleep(400); as(was.equals(fb), line + " changed the picture"); };
+  await press("jog push"); await sleep(300);                                                                // the very first start asks for the country
   const menu = pic();
   await press("jog right"); await press("jog left"); as(pic().equals(menu), "right and left do not cancel out");
   await press("tap 60 15"); await press("jog back"); as(pic().equals(menu), "help and back again");          // the title opens the help
@@ -30,13 +31,13 @@ class Firmware {
   for (let i = 0; i < 3; i++) { r.send("jog back"); await sleep(300); }
   // Calibrate the HF range with the made-up kit, all from here
   const settle = async () => { for (let last = -1; last !== windows || r.queue.length;) { last = windows; await sleep(400); } };
-  r.send("pace 1"); r.send("tap 100 253"); r.send("tap 60 462"); await settle();
+  r.send("pace 1"); r.send("tap 100 290"); r.send("tap 100 95"); await settle();
   for (const part of [1, 2, 3]) { r.send("part " + part); await press("tap 60 462"); await settle(); }
   await press("jog push").catch(() => {}); await settle();
   r.send("part 0"); r.send("pace 20");
   for (let i = 0; i < 4; i++) { r.send("jog back"); await sleep(300); }
   // Antenna Check on 20 m: a reading, HOLD, and presses in the middle of a sweep of 4 s
-  await press("tap 100 50"); await press("tap 100 40"); await press("tap 100 230"); await sleep(1500);
+  await press("tap 100 50"); await press("tap 100 85"); await press("tap 100 243"); await sleep(1500);
   const lag = [];
   for (let i = 0; i < 4; i++) { lag.push(await press("tap 100 278")); await sleep(130 * i); }                 // MODE
   as(Math.max(...lag) < 600, "a press waits for the sweep: " + lag);
@@ -44,7 +45,7 @@ class Firmware {
   console.log(`ok: calibrated and measured from the page, presses during a sweep show after ${Math.min(...lag)} to ${Math.max(...lag)} ms on the PC`);
   // Touch calibration: a tap from here is no touch, the jog leaves it. Then taps and the jog with the screen and the jog turned round
   await press("tap 280 462");
-  await press("tap 100 321"); await press("tap 100 40"); const list = pic();
+  await press("tap 100 405"); await press("tap 100 40"); const list = pic();
   await press("tap 100 192"); await same("tap 40 60"); await press("jog left"); as(!pic().equals(list));
   for (const y of [116, 154]) {                                                                               // Screen, Jog direction
     await press("tap 100 " + y); await press("tap 100 78"); const at2 = pic();                                // Brightness is the row marked now

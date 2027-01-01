@@ -97,8 +97,8 @@
       <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
       <h3>Pick a version</h3>
       <fieldset id="versions"><legend class="sr">Version history, newest first</legend></fieldset>
-      <p class="small">You can go back and forth between these. All of them use the same settings and calibrations.</p>
-      <p id="testNote" class="note"><b><span id="testName"></span> is a test version.</b> It has passed the PC simulator, but has not been tested on a real LiteVNA 64 yet. The last tested version is max53.</p>
+      <p class="small">You can go back and forth between these. All of them use the same settings and calibrations. Going from max57 back to an older version: take the bands that are new in max57 out of your Favourites first, the older ones do not know them.</p>
+      <p id="testNote" class="note"><b><span id="testName"></span> is a test version.</b> It has passed the PC simulator, but has not been tested on a real LiteVNA 64 yet. The last tested version is max57.</p>
       <p class="note">This installer has worked on one real unit so far, labelled 64-0.3.3. The other way is to <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install with Python</a>.</p>
       <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
       <ol>
@@ -175,9 +175,9 @@
     <p class="lead">Everything works by touch and by jog. Pictures from the PC simulator, with made-up readings.</p>
     <div class="shots">
       <figure><img data-name="check" src="img/check.png" width="320" height="480" alt="Antenna Check: SWR 1.30, GREAT, shorten 0.7 percent"><figcaption><b>Antenna Check</b>SWR, a word for it, and whether to cut or lengthen.</figcaption></figure>
-      <figure><img data-name="scan" src="img/scan.png" width="320" height="480" alt="Scan Bands screen"><figcaption><b>Scan Bands</b>Every band at a glance, from 160 m to 5.8 GHz.</figcaption></figure>
+      <figure><img data-name="scan" src="img/scan.png" width="320" height="480" alt="Scan Bands screen"><figcaption><b>Scan Bands</b>All bands at a glance, or only the ones you pick.</figcaption></figure>
       <figure><img data-name="menu" src="img/menu.png" width="320" height="480" alt="Main menu"><figcaption><b>Main menu</b>Pick a job, not a setting.</figcaption></figure>
-      <figure><img data-name="advanced" src="img/advanced.png" width="320" height="480" alt="Advanced menu"><figcaption><b>Advanced</b>Cables, coils, filters and PORT 2, up to 6.3 GHz.</figcaption></figure>
+      <figure><img data-name="advanced" src="img/advanced.png" width="320" height="480" alt="More Tools menu"><figcaption><b>More Tools</b>Tuning, charts, coils, filters and PORT 2.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -197,7 +197,7 @@
         <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="A dipole and a quarter-wave antenna with the lengths the calculator gives for 144.2 MHz"><path class="big" d="M40 60H171M189 60H320"/><circle class="ln" cx="180" cy="60" r="9"/><path class="sig" d="M180 69V108"/><text x="180" y="34" text-anchor="middle">dipole, 144.2 MHz</text><path class="dim" d="M40 125V139M180 125V139M40 132H180M49 128L40 132L49 136M171 128L180 132L171 136"/><text x="110.0" y="152" text-anchor="middle" class=y>50.4 cm</text><path class="dim" d="M180 125V139M320 125V139M180 132H320M189 128L180 132L189 136M311 128L320 132L311 136"/><text x="250.0" y="152" text-anchor="middle" class=y>50.4 cm</text><path class="dim" d="M40 173V187M320 173V187M40 180H320M49 176L40 180L49 184M311 176L320 180L311 184"/><text x="180.0" y="200" text-anchor="middle" class=y>1.01 m</text><path class="big" d="M440 40V146"/><path class="ln" d="M440 158L388 200M440 158L492 200M440 158L420 206M440 158L460 206"/><circle class="ln" cx="440" cy="152" r="6"/><path class="dim" d="M473 40H487M473 146H487M480 40V146M476 49L480 40L484 49M476 137L480 146L484 137"/><text x="492" y="97" text-anchor="start" class=y>50.4</text><text x="492" y="113" text-anchor="start" class=y>cm</text><text x="440" y="24" text-anchor="middle">quarter wave</text></svg>
         <h3>Work out the wire</h3>
         <p>Type a frequency and get the lengths. Radio Services knows where LoRa, ADS-B, DAB+ and many more sit in your country.</p>
-        <div class="pair"><img data-name="calculator" src="img/calculator.png" width="320" height="480" alt="Antenna Calculator for 144.2 MHz"><img data-name="services" src="img/services.png" width="320" height="480" alt="Radio Services, broadcast, sea and sky"></div>
+        <div class="pair"><img data-name="calculator" src="img/calculator.png" width="320" height="480" alt="Antenna Calculator for 144.2 MHz"><img data-name="services" src="img/services.png" width="320" height="480" alt="Radio Services, LoRa and mesh"></div>
       </article>
       <article>
         <svg class="draw" viewBox="0 0 540 230" role="img" aria-label="Reactance X rising through zero at the resonant frequency"><path class="off" d="M60 24V200H510"/><path class="ln" d="M60 112H510" stroke-dasharray="4 7"/><path class="sig" d="M70 196C190 180 210 130 270 112S390 60 500 34"/><path class="big" style="stroke-width:3" d="M70 82H500"/><circle cx="270" cy="112" r="8" class="dimc"/><path class="dim" d="M270 124V200"/><text x="284" y="136" text-anchor="start" class=y>resonant: X is zero here</text><text x="48" y="117" text-anchor="end">0</text><text x="440" y="36" text-anchor="middle">X</text><text x="80" y="72" text-anchor="start">R</text><text x="510" y="220" text-anchor="end">frequency</text><text x="48" y="34" text-anchor="end">Ω</text></svg>
@@ -257,7 +257,7 @@
     <div class="shots">
       <figure><img data-name="markers" src="img/markers.png" width="320" height="480" alt="Two markers on the unit"><figcaption><b>Two markers</b>SWR at both, and how far apart they are.</figcaption></figure>
       <figure><img data-name="to-sd" src="img/to-sd.png" width="320" height="480" alt="HOLD and TO SD on the unit"><figcaption><b>HOLD and TO SD</b>Freeze a sweep and save it as .s1p and .csv.</figcaption></figure>
-      <figure><img data-name="bands" src="img/bands.png" width="320" height="480" alt="Every band on the unit"><figcaption><b>Every band</b>160 m to 5.8 GHz, or a range you type.</figcaption></figure>
+      <figure><img data-name="bands" src="img/bands.png" width="320" height="480" alt="Every band on the unit"><figcaption><b>Every band</b>2200 m to 5.8 GHz, by list or by frequency, or a range you type.</figcaption></figure>
       <figure><img data-name="favourites" src="img/favourites.png" width="320" height="480" alt="Favourites on the unit"><figcaption><b>Favourites</b>The bands you use, in a group of their own.</figcaption></figure>
       <figure><img data-name="keyboard" src="img/keyboard.png" width="320" height="480" alt="Your own names on the unit"><figcaption><b>Your own names</b>Type them on the touch screen or with the jog.</figcaption></figure>
       <figure><img data-name="help" src="img/help.png" width="320" height="480" alt="Help on the unit on the unit"><figcaption><b>Help on the unit</b>Tap a title with a ? for its page.</figcaption></figure>
@@ -266,7 +266,7 @@
     </div>
     <h3 class="all">The full list</h3>
     <div class="list">
-      <div><h4>Antennas</h4><ul><li>Antenna Check with a target you type</li><li>Scan Bands, all or one group</li><li>Tune Mode with SWR meter</li><li>SWR, Smith and R + jX charts</li><li>Resonance List</li><li>Antenna Calculator</li><li>Radio Services by country</li></ul></div>
+      <div><h4>Antennas</h4><ul><li>Antenna Check with a target you type</li><li>Scan Bands: all, your Favourites or one list</li><li>Tune Mode with SWR meter</li><li>SWR, Smith and R + jX charts</li><li>Resonance List</li><li>Antenna Calculator</li><li>Radio Services by country</li></ul></div>
       <div><h4>Cables and parts</h4><ul><li>Cable length and loss</li><li>Loss table by band</li><li>Coax impedance and velocity factor</li><li>Find Cable Fault</li><li>Coil / Capacitor</li><li>Loss / Gain, with a reference curve</li><li>Filter Check</li><li>Choke Check</li></ul></div>
       <div><h4>Measuring</h4><ul><li>50 kHz to 6.3 GHz</li><li>Averaging over 2, 4 or 8 sweeps</li><li>HOLD</li><li>Port extension</li><li>50 or 75 Ω reference</li><li>Clipped points measured again with less gain</li><li>Meters or feet</li></ul></div>
       <div><h4>microSD card</h4><ul><li>Screenshots: hold the jog for 2 seconds</li><li>Sweeps as .s1p and .csv</li><li>Four calibration sets</li><li>Backup of everything in one file</li></ul></div>
@@ -280,7 +280,7 @@
     <div>
       <h2>Before you flash</h2>
       <ul>
-        <li><b>Tested on one unit</b>, labelled 64-0.3.3, up to max53. Measurements were last checked there with max50 and older. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
+        <li><b>Tested on one unit</b>, labelled 64-0.3.3, up to max57. On 40 m, 2 m and 70 cm the LOAD reads SWR 1.0 to 1.1 there. THRU and Loss / Gain were last checked with max48, below 1.5 MHz nothing has been checked. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
         <li><b>It runs the processor at 96 MHz.</b> The official DipStick uses 48 MHz.</li>
         <li><b>Calibrate first.</b> There are no factory calibrations in it.</li>
         <li><b>Hobby project, no warranty.</b> You install it at your own risk.</li>
@@ -309,7 +309,7 @@
       <h2>What this page does</h2>
       <p>It sends the file over USB, straight from your browser. Nothing is uploaded. It writes only to a unit that answers from a bootloader like the LiteVNA 64's. The bootloader may not name the hardware, so check the label on the back yourself: DipMax is for the LiteVNA 64 only.</p>
       <p>The bootloader confirms every block, but it can't read the firmware back. So check the version yourself: Settings &gt; Device &gt; About.</p>
-      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max53.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
+      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max57.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
     </div>
   </div>
 </section>

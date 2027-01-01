@@ -1655,7 +1655,7 @@ static int dt_sim_litevna(void) {
     U.ant_f = 915000000ULL; dt_go(V_ANT, 0); dt_build_model();
     expect("Europe: the antenna calculator does not call 915 MHz 33cm", !M.ant_band || strcmp(M.ant_band, "33cm"));
     dt_go(V_CAL_SETUP, DT_CAL_VU); dt_build_model();
-    expect("Europe: VHF / UHF names 4m", strstr(M.items[DT_CAL_VU].sub, "4m"));
+    expect("Europe: VHF / UHF names 4m", !!strstr(M.items[DT_CAL_VU].sub, "4m"));
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 1) dt_select();      // USA / Canada
     dt_select_band(11); dt_band = 11;
     expect("USA: BAND up from 2m still goes to 1.25m", dt_band_step_target(1) == 12);

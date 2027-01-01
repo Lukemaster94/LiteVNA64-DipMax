@@ -4,7 +4,9 @@
 (function (root) {
   "use strict";
   const VERSIONS = [
-    { name: "max53", date: "31 Dec 2026", state: "ok", note: "Newest, installed and operated on a unit", size: 229172, source: "8a2aa40",
+    { name: "max57", date: "2 Jan 2027", state: "ok", note: "Newest, installed and operated on a unit", size: 233616, source: "0c1fcc3",
+      sha: "96186339eb7c206a60883ec5e420117e4909a5828ec5db33dfe694ad09561eed", text: "New menus that say what each tool is for, and bands from 2200 m to 5.8 GHz under the names people use. Scan Bands asks what to scan." },
+    { name: "max53", date: "31 Dec 2026", state: "ok", note: "Installed and operated on a unit", size: 229172, source: "8a2aa40",
       sha: "06a4839f9b99e91988e72cfc1a552e54c57c6890b41f6af83a77b44d00de322d", text: "Live control: operate the unit from this page." },
     { name: "max52", date: "31 Dec 2026", state: "ok", note: "Tried briefly on a unit", size: 227232, source: "f954744",
       sha: "de022f1399f93cffa030faf93188b1202b0ce94fd3ea9a9f3ea736b90a84b6d1", text: "Settings > Device > Firmware update really starts the bootloader. In older versions it does nothing." },
