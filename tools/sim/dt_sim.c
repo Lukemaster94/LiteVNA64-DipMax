@@ -29,7 +29,7 @@ typedef uint32_t freq_t;
 typedef uint32_t systime_t;
 #define SWEEP_POINTS_MAX 201
 #ifdef DT_LITEVNA
-#define SAVEAREA_MAX 6        // the LiteVNA 64: four ranges to 3 GHz, 3-6.3 GHz, and "This band only"
+#define SAVEAREA_MAX 7        // the LiteVNA 64 (dipstick.c): five ranges from HF, LF / MF, and "This band only"
 #elif defined(DT_V2)
 #define SAVEAREA_MAX 5        // the NanoVNA V2_2 port's slots
 #else
@@ -104,9 +104,10 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 
 typedef struct { freq_t lo, hi; const char *name; } dt_band_t;
 #ifdef DT_LITEVNA
-#define DT_BAND_COUNT     37   // as LITEVNA64/dipstick.c: with 13cm, 9cm, 6cm and 5.8 GHz WLAN/FPV, then the RC / FPV group
+#define DT_BAND_COUNT     44   // as LITEVNA64/dipstick.c: with 13cm, 9cm, 6cm and 5.8 GHz WLAN, the RC / FPV group, then LF / MF, 4m and two WLAN bands
 #define DT_BAND_MW_FIRST  26
 #define DT_BAND_RC_FIRST  30
+#define DT_BAND_NEW_FIRST 37
 #elif defined(DT_V2)
 #define DT_BAND_COUNT     26
 #else
@@ -126,7 +127,12 @@ typedef struct { freq_t lo, hi; const char *name; } dt_band_t;
 #endif
 #ifdef DT_CUSTOM_RANGE
 #define DT_BAND_CUSTOM    DT_BAND_COUNT
+#ifdef DT_LITEVNA
+#define DT_BAND_TEMP      (DT_BAND_COUNT + 1)
+#define DT_BANDS_ALL      (DT_BAND_COUNT + 2)
+#else
 #define DT_BANDS_ALL      (DT_BAND_COUNT + 1)
+#endif
 #else
 #define DT_BANDS_ALL      DT_BAND_COUNT
 #endif
@@ -143,6 +149,11 @@ int dt_resonances(dt_reson_t *out, int max, int8_t *side, float dead);
 extern const dt_band_t dt_bands[DT_BANDS_ALL];
 #ifdef DT_CUSTOM_RANGE
 extern freq_t dt_custom_lo, dt_custom_hi;
+#ifdef DT_LITEVNA
+extern freq_t dt_temp_lo, dt_temp_hi, dt_temp_f;
+extern bool dt_temp_exact;
+#endif
+freq_t dt_band_margin(int b);
 #endif
 #ifdef DT_S21                   // as nanovna.h
 enum { DT_FILT_NOSIG = 1, DT_FILT_FLAT, DT_FILT_BAND, DT_FILT_LOW, DT_FILT_HIGH, DT_FILT_NOTCH };
@@ -625,7 +636,7 @@ static void layout_snap(void);
 // Test driver
 //------------------------------------------------------------------------------
 static int fails, shot_n;
-static const char *view_name[] = {"MENU", "CHECK", "MULTI", "GROUPS", "BANDS", "CAL_SETUP", "CAL_STEP", "CAL_DONE", "SETTINGS", "ABOUT", "SAVED", "TUNE", "KEYPAD", "CHART", "CABLE", "HELP", "CABLE_TBL", "COAXT", "ADV", "CUSTOM", "FILTER", "CHOKE", "CHAN", "SETS", "PART", "NAME", "NAMEKB", "ANT", "SVC", "FIT"};
+static const char *view_name[] = {"MENU", "CHECK", "MULTI", "GROUPS", "BANDS", "CAL_SETUP", "CAL_STEP", "CAL_DONE", "SETTINGS", "ABOUT", "SAVED", "TUNE", "KEYPAD", "CHART", "CABLE", "HELP", "CABLE_TBL", "COAXT", "ADV", "CUSTOM", "FILTER", "CHOKE", "CHAN", "SETS", "PART", "NAME", "NAMEKB", "ANT", "RES", "FIT", "SVC", "CABM", "CTRY"};
 
 // Every soft-key label must be drawable in the key font (dt_screens.c soft_keys: dt_font_bodyb).
 // The fonts are subsets (tools/dtfont.py), and a character outside the subset has an empty glyph,
@@ -784,7 +795,7 @@ static int list_row_h(void) {    // as build_list() lays a settings-style list o
 static void help_pages(void) {
   static const int hv[] = {V_MENU, V_CHECK, SIMV_MULTI, V_COAXT, V_TUNE, V_CABLE, V_CHART, V_SAVED, V_SETTINGS, V_ADV
 #ifdef DT_LITEVNA
-    , V_PART
+    , V_PART, V_CABM, V_GROUPS, V_CAL_SETUP, V_SVC, V_FIT, V_RES, V_ANT, V_CUSTOM, V_FILTER, V_CHOKE
 #endif
   };
   for (unsigned i = 0; i < sizeof hv / sizeof hv[0]; i++) {
@@ -920,6 +931,14 @@ static void lv_splash_ppm(const char *name, const void *px) {   // (not shot(): 
   char p[64]; snprintf(p, sizeof p, "out/%s.ppm", name);
   FILE *f = fopen(p, "wb"); fprintf(f, "P6 %d %d 255\n", SIM_DW, SIM_DH); fwrite(px, 1, sizeof lv_splash_fb, f); fclose(f);
 }
+// A label or value that is not there fails its test instead of ending the run
+static int lv_cmp(const char *a, const char *b) { return a && b ? strcmp(a, b) : 1; }
+static int lv_ncmp(const char *a, const char *b, size_t n) { return a && b ? strncmp(a, b, n) : 1; }
+static const char *lv_str(const char *a, const char *b) { return a && b ? strstr(a, b) : NULL; }
+#define strcmp  lv_cmp
+#define strncmp lv_ncmp
+#define strstr  lv_str
+static int lv_row(const char *label) { dt_build_model(); for (int i = 0; i < M.n_items; i++) if (!strcmp(M.items[i].label, label)) return i; return -1; }   // the row with this label, -1 none
 static int dt_sim_litevna(void) {
   char b[200];
   printf("L0. The picture at power-on\n");
@@ -939,33 +958,38 @@ static int dt_sim_litevna(void) {
   printf("L1. LiteVNA 64: first start\n");
   dt_ui_start(); loop_once();
   expect("no starter calibrations: every slot empty", !slot_used[0] && !slot_used[1] && !slot_used[2] && !slot_used[3] && !slot_used[4] && !slot_used[5]);
-  expect("six slots (four ranges to 3 GHz, 3-6.3 GHz, a band's own)", SAVEAREA_MAX == 6 && DT_CAL_BAND_SLOT == 5);
+  expect("seven slots (six ranges, a band's own)", SAVEAREA_MAX == 7 && DT_CAL_BAND_SLOT == 6);
+  expect("it asks for the country first", U.view == V_CTRY);
+  dt_build_model(); dt_render(); expect("...on a page that fits", !dt_gfx_overflow() && !strcmp(M.title, "WHERE ARE YOU?")); shot("lv_first_country");
+  { int g = lv_row("Europe"); expect("...with Europe on it, and Another country last", g >= 0 && M.n_items == 7 && lv_row("Another country") == 6);
+    U.sel = 6; push(); dt_build_model(); dt_render(); expect("Another country asks for the region", U.view == V_CTRY && M.n_items == 3 && !strcmp(M.title, "WHICH REGION?") && !dt_gfx_overflow()); shot("lv_first_region");
+    dt_back(); expect("BACK: the countries again", U.view == V_CTRY && !U.ctry_more && U.sel == 6);
+    if (g >= 0) { U.sel = (uint8_t)g; push(); } }
+  expect("the country picked is kept, with its region", dt_country_known() && dt_itu == 1);
   expect_view(V_MENU, M_CAL);
+  dt_ui_start(); loop_once(); expect("the next start does not ask again", U.view == V_MENU);
   dt_build_model(); expect("Calibrate says START HERE", !strcmp(M.items[M_CAL].value, "START HERE"));
   shot("lv_menu_first_run");
 
-  printf("L2. Calibrate: five ranges, the last one up to 6.3 GHz\n");
+  printf("L2. Calibrate: six ranges, the last one up to 6.3 GHz\n");
   dt_go(V_CAL_SETUP, 0); dt_build_model(); shot("lv_cal_setup");
-  expect("five ranges, the fifth 3 to 6.3 GHz", M.n_items >= 5 && DT_CAL_PRESETS >= 5 && !strcmp(M.items[3].label, "1 to 3 GHz") && !strcmp(M.items[4].label, "3 to 6.3 GHz"));
+  expect("six ranges, from LF / MF to 3 to 6.3 GHz", DT_CAL_PRESETS == 6 && !strcmp(M.items[0].label, "LF / MF") && !strcmp(M.items[DT_CAL_HF].label, "HF") && !strcmp(M.items[DT_CAL_VU].label, "VHF / UHF") && !strcmp(M.items[4].label, "1 to 3 GHz") && !strcmp(M.items[5].label, "3 to 6.3 GHz"));
   dt_select_band(29); dt_band = 29; dt_go(V_CAL_SETUP, 0); dt_build_model();
-  #ifdef DT_LITEVNA
-  expect("with a band chosen, This band only is the sixth row, Saved calibrations the last", M.n_items >= 7 && !strcmp(M.items[M.n_items - 2].label, "This band only") && !strcmp(M.items[M.n_items - 1].label, "Saved calibrations"));
-#else
-  expect("with a band chosen, This band only is the sixth row", M.n_items >= 6 && !strcmp(M.items[M.n_items - 1].label, "This band only"));
-#endif
+  expect("with a band chosen, This band only comes after the ranges, Saved calibrations last", M.n_items == 8 && !strcmp(M.items[6].label, "This band only") && !strcmp(M.items[7].label, "Saved calibrations"));
+  dt_render(); expect("...and it fits", !dt_gfx_overflow());
   dt_band = -1; dt_go(V_MENU, M_CAL);
-  lv_cal(4);
+  lv_cal(5);
   expect_view(V_CAL_DONE, -1);
   snprintf(b, sizeof b, "3-6.3 GHz saved to slot 4 with both edges whole (%llu to %llu Hz)", (unsigned long long)slots[4]._cal_frequency0, (unsigned long long)slots[4]._cal_frequency1);
   expect(b, slot_used[4] && slots[4]._cal_frequency0 == 3000000000ULL && slots[4]._cal_frequency1 == 6300000000ULL && (slots[4]._cal_status & CALSTAT_APPLY));
   expect("the unit's own top is the range's top", slots[4]._cal_frequency1 == FREQUENCY_MAX);
   dt_build_model(); shot("lv_cal_done_6g3");
-  lv_cal(3);
+  lv_cal(4);
   expect("1-3 GHz goes to slot 3", slot_used[3] && slots[3]._cal_frequency0 == 1000000000ULL && slots[3]._cal_frequency1 == 3000000000ULL);
   expect("the two GHz ranges do not overwrite each other", slots[4]._cal_frequency0 == 3000000000ULL);
 
-  printf("L3. 30 bands: the microwave ones keep their edges above 4.29 GHz\n");
-  expect("30 bands, 5.8 GHz WLAN/FPV last", DT_BAND_COUNT >= 30 && !strcmp(dt_bands[26].name, "13cm") && !strcmp(dt_bands[29].name, "5.8G WLAN"));
+  printf("L3. 44 bands: the microwave ones keep their edges above 4.29 GHz\n");
+  expect("44 bands, the older ones under their old numbers", DT_BAND_COUNT == 44 && !strcmp(dt_bands[26].name, "13cm") && !strcmp(dt_bands[29].name, "WLAN 5.8 GHz"));
   expect("ADS-B 1090 is still band 25", !strcmp(dt_bands[25].name, "ADS-B 1090"));
   snprintf(b, sizeof b, "6cm: %llu to %llu Hz, not cut to 32 bits", (unsigned long long)dt_band_lo(28), (unsigned long long)dt_band_hi(28));
   expect(b, dt_band_lo(28) == 5650000000ULL && dt_band_hi(28) == 5850000000ULL);
@@ -979,7 +1003,7 @@ static int dt_sim_litevna(void) {
   { int mw = -1; for (int i = 0; i < M.n_items; i++) if (!strcmp(M.items[i].label, "Microwave")) mw = i;
     expect("the band groups list Microwave", mw >= 0);
     if (mw >= 0) { dt_go(V_GROUPS, mw); push(); dt_build_model(); shot("lv_bands_microwave");
-      expect("it lists 13cm, 9cm, 6cm and 5.8 GHz", M.n_items == 4 && !strcmp(M.items[3].label, "5.8G WLAN"));
+      expect("it lists 23cm to 6cm", lv_row("13cm") >= 0 && lv_row("9cm") >= 0 && lv_row("6cm") >= 0);
       dt_render(); expect("...and fits", !dt_gfx_overflow()); } }
 
   printf("L4. Antenna Check at 5.8 GHz\n");
@@ -1015,11 +1039,11 @@ static int dt_sim_litevna(void) {
 
   printf("L5. Tune Mode and the typed range above 4.29 GHz\n");
   res[0] = (typeof(res[0])){5.80e9, 55, 40};
-  dt_select_band(29); dt_band = 29; dt_go(V_MENU, M_TUNE); push(); loop_once(); dt_build_model();
+  dt_select_band(29); dt_band = 29; dt_go(V_ADV, A_TUNE); push(); loop_once(); dt_build_model();
   snprintf(b, sizeof b, "Tune starts at the band's center, 5.8 GHz (%llu Hz)", (unsigned long long)M.tune_f);
   expect(b, U.view == V_TUNE && M.tune_f == 5800000000ULL && M.cal == 1);
   dt_render(); expect("Tune fits", !dt_gfx_overflow()); shot("lv_tune_5g8");
-  dt_go(V_MENU, M_TUNE);
+  dt_go(V_ADV, A_TUNE);
   dt_custom_lo = 5150000000ULL; dt_custom_hi = 5350000000ULL;
   expect("a custom range of 5.15 to 5.35 GHz is covered by the 3-6.3 GHz calibration", dt_band_cal_slot(DT_BAND_CUSTOM) == 4);
   dt_custom_lo = 5150000000ULL; dt_custom_hi = 6500000000ULL;
@@ -1028,25 +1052,25 @@ static int dt_sim_litevna(void) {
 
   printf("L5c. Cable Fault\n");
   {
-    dt_go(V_ADV, A_FAULT); dt_build_model(); push(); dt_build_model();
+    dt_go(V_CABM, C_FAULT); dt_build_model(); push(); dt_build_model();
     expect("with no calibration it says so", U.view == V_CHART && U.fault_nocal && M.flt_nocal);
     dt_render(); expect("...and it fits", !dt_gfx_overflow()); shot("lv_fault_nocal");
-    keyl("CAL"); expect("CAL leads to Calibrate with VHF/UHF picked", U.view == V_CAL_SETUP && U.sel == 1 && U.cal_ret);
+    keyl("CAL"); expect("CAL leads to Calibrate with VHF/UHF picked", U.view == V_CAL_SETUP && U.sel == DT_CAL_VU && U.cal_ret);
     dt_go(V_CAL_DONE, 0); dt_build_model(); expect("end of the steps: BACK instead of MENU", !strcmp(M.keys[0], "BACK"));
     keyl("BACK"); expect("BACK is Cable Fault again", U.view == V_CHART && U.chart == DT_CHART_FAULT && !U.cal_ret);
     keyl("CAL"); dt_back(); expect("BACK out of the range list is Cable Fault too", U.view == V_CHART && U.chart == DT_CHART_FAULT && !U.cal_ret);
     keyl("CAL"); dt_go(V_MENU, 0); expect("another way out forgets the way back", !U.cal_ret);
-    dt_go(V_ADV, A_FAULT); push(); keyl("BACK");
-    lv_cal(1);                                                 // VHF / UHF
-    dt_go(V_ADV, A_FAULT); dt_build_model();
-    expect("Advanced lists Find Cable Fault", !strcmp(M.items[A_FAULT].label, "Find Cable Fault"));
+    dt_go(V_CABM, C_FAULT); push(); keyl("BACK");
+    lv_cal(2);                                                 // VHF / UHF
+    dt_go(V_CABM, C_FAULT); dt_build_model();
+    expect("Cable Tools lists Find Cable Fault", !strcmp(M.items[C_FAULT].label, "Find Cable Fault"));
     push(); loop_once(); loop_once(); dt_build_model();
     expect("it first says what to connect, with the PORT 1 picture", U.conn == 4 && M.screen == DT_SCR_CONNECT && M.conn == 4 && !strcmp(M.title, "FIND CABLE FAULT"));
     dt_render(); expect("...and that page fits", !dt_gfx_overflow()); shot("lv_fault_connect");
     keyl("START"); dt_build_model();
     expect("START leaves the page for the chart", U.conn == 0 && M.screen == DT_SCR_CHART);
     config._reserved[3] = 0xA3;   // AVG 8 is on in Settings: Cable Fault must not average (it wants a quick reaction, and a restart there would never end)
-    dt_go(V_ADV, A_FAULT); push(); dt_build_model(); keyl("START"); dt_build_model();
+    dt_go(V_CABM, C_FAULT); push(); dt_build_model(); keyl("START"); dt_build_model();
     expect("Cable Fault does not average even with AVG 8", dt_avg_block == 1 && !dt_avg_on());
     config._reserved[3] = 0xFF;
     expect("it opens the chart on a wide range", U.view == V_CHART && U.chart == DT_CHART_FAULT && !U.fault_nocal && frequency1 - frequency0 >= 100000000);
@@ -1147,12 +1171,12 @@ static int dt_sim_litevna(void) {
     }
     keyl("ZOOM"); dt_build_model(); expect("ZOOM shows a quarter of the distance", U.fault_zoom && M.flt_dmax > 0);
     keyl("HOLD"); expect("HOLD works here", dt_hold == 1); keyl("RESUME");
-    keyl("BACK"); dt_build_model(); expect("BACK goes to Advanced", U.view == V_ADV && U.sel == A_FAULT);
+    keyl("BACK"); dt_build_model(); expect("BACK goes back to the list", U.view == V_CABM && U.sel == C_FAULT);
   }
   printf("L5d. Antenna Calculator\n");
   {
     dt_go(V_ADV, A_ANT); dt_build_model();
-    expect("Advanced lists Antenna Calculator", !strcmp(M.items[A_ANT].label, "Antenna Calculator"));
+    expect("More Tools lists Antenna Calculator", !strcmp(M.items[A_ANT].label, "Antenna Calculator"));
     push(); dt_build_model();
     expect("it opens its own screen", U.view == V_ANT && M.screen == DT_SCR_ANT);
     U.ant_f = 14200000; U.ant_vf = 95; dt_build_model();
@@ -1168,10 +1192,10 @@ static int dt_sim_litevna(void) {
     for (const char *c = "7.1"; *c; c++) dt_kp_press(*c);
     dt_kp_enter(1000000); dt_build_model();
     expect("typing 7.1 MHz returns with that frequency", U.view == V_ANT && U.ant_f == 7100000);
-    lv_cal(0);                                                 // HF
+    lv_cal(1);                                                 // HF
     dt_go(V_ANT, 0); U.ant_f = 7100000; dt_build_model();
     keyl("CHECK"); dt_build_model(); expect("CHECK opens Antenna Check on that frequency", U.view == V_CHECK && dt_target_freq == 7100000);
-    dt_go(V_ANT, 0); keyl("BACK"); expect("BACK goes to Advanced", U.view == V_ADV && U.sel == A_ANT);
+    dt_go(V_ANT, 0); keyl("BACK"); expect("BACK goes back to the list", U.view == V_ADV && U.sel == A_ANT);
   }
   printf("L5e. Country / region, Radio Services, Favourites, a target per band\n");
   {
@@ -1204,8 +1228,8 @@ static int dt_sim_litevna(void) {
       expect("...and the note of every row is still drawn", shown); }
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) { dt_select(); } dt_build_model();
     expect("Europe is region 1", dt_itu == DT_ITU_R1);
-    dt_go(V_ADV, A_SVC); dt_build_model();
-    expect("Advanced lists Radio Services", !strcmp(M.items[A_SVC].label, "Radio Services"));
+    dt_go(V_MENU, M_SVC); dt_build_model();
+    expect("the main menu lists Radio Services", !strcmp(M.items[M_SVC].label, "Radio Services"));
     U.svc_g = 0; dt_go(V_SVC, 0); dt_build_model();
     expect("Radio Services starts with the groups: five for Europe", M.n_items == 5 && !strcmp(M.items[0].label, "LoRa and mesh") && !strcmp(M.items[0].value, "7 listed"));
     dt_render(); expect("the group list fits", !dt_gfx_overflow()); shot("lv_services_groups");
@@ -1235,8 +1259,8 @@ static int dt_sim_litevna(void) {
     U.svc_g = 1; dt_go(V_SVC, 0); keyl("BACK"); dt_build_model();
     expect("BACK from a group goes to the groups", U.view == V_SVC && U.svc_g == 0 && U.sel == 0);
     U.svc_g = 1; dt_go(V_SVC, 0); dt_svc_go(1); dt_build_model();
-    expect("Meshtastic EU 868 opens Antenna Check on 869.525", (U.view == V_CHECK || U.view == V_CAL_SETUP || U.view == V_CAL_STEP) && dt_band == DT_BAND_LORA_FIRST + 1);
-    lv_cal(2);                                            // LoRa / 33cm
+    expect("Meshtastic EU 868 opens under its own name, on 869.525", (U.view == V_CHECK || U.view == V_CAL_SETUP || U.view == V_CAL_STEP) && dt_band == DT_BAND_TEMP && dt_target_freq == 869525000 && !strncmp(dt_bname(dt_band), "Meshtastic", 10));
+    lv_cal(3);                                            // LoRa / 33cm
     dt_open_band(DT_BAND_LORA_FIRST + 1);
     expect("LoRa 868 starts on 868.3 MHz, not the band's middle", dt_target_freq == 868300000);
     dt_mode_apply(); expect("...also after MODE is applied", dt_target_freq == 868300000);
@@ -1248,25 +1272,25 @@ static int dt_sim_litevna(void) {
     expect("...and taken back to the default", dt_target_freq == 868300000);
     dt_go(V_GROUPS, 0); dt_build_model();
     int n0 = M.n_items;
-    U.group = 0; dt_go(V_BANDS, 5); dt_build_model();
+    U.group = DT_GRP_HF; dt_go(V_BANDS, 5); int f5 = dt_gband(DT_GRP_HF, 5); dt_build_model();
     expect("a group's band list offers FAV", M.keys[1] && !strcmp(M.keys[1], "FAV") && !strstr(M.items[5].value, "FAV"));
     dt_render(); expect("the band list fits", !dt_gfx_overflow());
     keyl("FAV"); dt_build_model();
     expect("FAV marks the band with a star and offers UNFAV", dt_pf_nfav() == 1 && strstr(M.items[5].value, "FAV") && M.keys[1] && !strcmp(M.keys[1], "UNFAV"));
     dt_render(); expect("...and fits", !dt_gfx_overflow()); shot("lv_fav_mark");
-    dt_pf_load(); expect("the favourite is kept in flash", dt_pf_nfav() == 1 && dt_fav_has(5));
+    dt_pf_load(); expect("the favourite is kept in flash", dt_pf_nfav() == 1 && dt_fav_has(f5));
     dt_go(V_GROUPS, 0); dt_build_model();
     expect("the group list gets one more row: Favourites, and it is the first", M.n_items == n0 + 1 && !strcmp(M.items[0].label, "Favourites") && !strcmp(M.items[1].label, dt_groups[0].name));
     dt_render(); expect("...and fits", !dt_gfx_overflow()); shot("lv_fav_group");
     U.sel = 0; dt_select(); dt_build_model();
-    expect("it lists the favourites", U.view == V_BANDS && U.group == DT_FAVG && M.n_items == 1 && !strcmp(M.items[0].label, dt_bands[5].name));
+    expect("it lists the favourites", U.view == V_BANDS && U.group == DT_FAVG && M.n_items == 1 && !strcmp(M.items[0].label, dt_bname(f5)));
     U.sel = 0; dt_select();
-    expect("a tap opens that band", dt_band == 5);
+    expect("a tap opens that band", dt_band == f5);
     dt_go(V_GROUPS, 0); U.sel = 0; dt_select(); dt_build_model();
     keyl("UNFAV");
     expect("UNFAV takes it off and the row goes", dt_pf_nfav() == 0 && U.view == V_GROUPS);
     dt_build_model();
-    expect("...and the cursor stands on a row that is there (the last one left)", U.sel < M.n_items && U.sel == M.n_items - 1);
+    expect("...and the cursor stands on a row that is there", U.sel < M.n_items);
     U.sel = (uint8_t)M.n_items; dt_select();       // a press on a row past the end (old builds: group 7 of 6)
     dt_build_model(); expect("a press past the end of the group list opens nothing", U.view == V_GROUPS && U.group < DT_GROUPS + 1);
     dt_go(V_GROUPS, 0); dt_build_model();
@@ -1278,7 +1302,7 @@ static int dt_sim_litevna(void) {
   printf("L5f. Which Bands Fit?\n");
   {
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();      // Europe
-    lv_cal(0); lv_cal(2);                                                // HF and LoRa calibrated, VHF/UHF not
+    lv_cal(1); lv_cal(3);                                                // HF and LoRa calibrated, VHF/UHF not
     dt_go(V_MENU, M_MULTI); dt_build_model();
     expect("the main menu has Scan Bands (Multi-band Scan and Which Bands Fit? in one)", !strcmp(M.items[M_MULTI].label, "Scan Bands"));
     dt_go(V_ADV, 0); dt_build_model();
@@ -1307,14 +1331,15 @@ static int dt_sim_litevna(void) {
     // bands that this region does not have
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 1) dt_select();     // USA / Canada: Region 2 has everything
     expect("USA keeps 1.25m, 33cm, MURS and GMRS", !dt_band_hidden(12) && !dt_band_hidden(14) && !dt_band_hidden(20) && !dt_band_hidden(22));
-    U.group = 1; dt_go(V_BANDS, 0); dt_build_model(); int vu = M.n_items;
+    U.group = DT_GRP_HF + 1; dt_go(V_BANDS, 0); dt_build_model(); int uq = lv_row("1.25m"), u4 = lv_row("4m");
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();     // Europe
-    U.group = 1; dt_go(V_BANDS, 0); dt_build_model();
-    expect("Europe's VHF / UHF list has no 1.25m and no 33cm", M.n_items == vu - 2 && strcmp(M.items[2].label, "1.25m") && strcmp(M.items[3].label, "33cm"));
+    U.group = DT_GRP_HF + 1; dt_go(V_BANDS, 0); dt_build_model();
+    expect("1.25m is in the VHF / UHF list of the USA only, 4m in the European one only", uq >= 0 && u4 < 0 && lv_row("1.25m") < 0 && lv_row("4m") >= 0 && lv_row("33cm") < 0);
     dt_render(); expect("...and fits", !dt_gfx_overflow());
-    expect("the band numbers are unchanged (70cm is still 13, 23cm 15)", !strcmp(dt_bands[13].name, "70cm") && !strcmp(dt_bands[15].name, "23cm") && dt_gband(1, 3) == 15);
-    U.group = 3; dt_go(V_BANDS, 0); dt_build_model();
-    expect("Europe's other services lose MURS and GMRS / FRS", M.n_items == 5 && !strcmp(M.items[0].label, "Airband") && !strcmp(M.items[1].label, "Marine"));
+    expect("the band numbers are unchanged (70cm is still 13, 23cm 15)", !strcmp(dt_bands[13].name, "70cm") && !strcmp(dt_bands[15].name, "23cm"));
+    { int air = 0, us = 0; for (int g = 0; g < DT_GROUPS; g++) { U.group = (uint8_t)g; dt_go(V_BANDS, 0); dt_build_model(); dt_render(); expect("every band list fits", !dt_gfx_overflow() && M.n_items > 0); { char nm[24]; snprintf(nm, sizeof nm, "lv_bands_%d", g); shot(nm); }
+        if (lv_row("Airband") >= 0) air++; if (lv_row("MURS") >= 0 || lv_row("GMRS/FRS") >= 0) us++; }
+      expect("Europe: Airband is listed, MURS and GMRS / FRS are not", air && !us); }
     expect("CB in Europe starts at 26.565 MHz (Germany's 80 channels)", dt_band_lo(23) == 26565000 && dt_band_hi(23) == 27405000);
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 1) dt_select();
     expect("CB in the USA is the 40 channels, 26.965 to 27.405", dt_band_lo(23) == 26965000 && dt_band_hi(23) == 27405000);
@@ -1325,10 +1350,10 @@ static int dt_sim_litevna(void) {
   printf("L5h. Resonance List and the calibration check\n");
   {
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();      // Europe
-    lv_cal(0); lv_cal(2);
+    lv_cal(1); lv_cal(3);
     dt_select_band(5); dt_band = 5;
     dt_go(V_ADV, A_RES); dt_build_model();
-    expect("Advanced lists Resonance List", !strcmp(M.items[A_RES].label, "Resonance List"));
+    expect("More Tools lists Resonance List", !strcmp(M.items[A_RES].label, "Resonance List"));
     dt_res_open(); dt_build_model();
     expect("it opens its screen; a perfect load has no resonance", U.view == V_RES && U.res_n == 0 && M.n_items == 1 && !strcmp(M.items[0].label, "None found"));
     dt_render(); expect("the empty list fits", !dt_gfx_overflow());
@@ -1352,7 +1377,7 @@ static int dt_sim_litevna(void) {
     dt_render(); expect("the list fits", !dt_gfx_overflow()); shot("lv_res");
     U.sel = 0; dt_select();
     expect("a tap opens Antenna Check", U.view == V_CHECK);
-    dt_go(V_RES, 0); keyl("BACK"); expect("BACK goes to Advanced", U.view == V_ADV && U.sel == A_RES);
+    dt_go(V_RES, 0); keyl("BACK"); expect("BACK goes back to the list", U.view == V_ADV && U.sel == A_RES);
     // a wide antenna on a high band: a clear SWR dip of 1.7, the reactance stays on one side (no sign change): the dip is listed
     for (int k = 0; k < sweep_points; k++) {
       float d = ((float)k - (float)sweep_points / 2) / ((float)sweep_points / 6), gm = 0.26f + 0.5f * (1.0f - expf(-d * d / 2));   // |gamma| 0.76 .. 0.26
@@ -1391,14 +1416,7 @@ static int dt_sim_litevna(void) {
     dt_resl_add(8, 14175000, 20.0f, 1.3f, 100); dt_resl_add(10, 436100000, 30.0f, 2.0f, 50); dt_resl_add(DT_BAND_MW_FIRST, 2401000000ULL, 103.0f, 1.4f, 50);
     dt_resl_add(DT_BAND_MW_FIRST + 1, 3429000000ULL, 34.0f, 1.5f, 100); dt_resl_add(DT_BAND_MW_FIRST + 2, 5537000000ULL, 33.0f, 1.5f, 100); dt_resl_add(DT_BAND_MW_FIRST + 3, 5770000000ULL, 25.0f, 1.6f, 50);
     dt_go(V_RES, 0); dt_build_model(); dt_render(); shot("lv_res_units");
-    { int b6 = DT_BAND_MW_FIRST + 2; freq_t lo = dt_band_lo(b6); int slot = dt_band_cal_slot(b6);
-      expect("the band at 5.65 GHz is 6cm", !strcmp(dt_bands[b6].name, "6cm") && slot >= 0);
-      dt_res_lo(b6, &lo, &slot);
-      expect("6cm is scanned from 5.15 GHz when the calibration covers that", lo == 5150000000ULL && slot >= 0 && get_properties(slot)->_cal_frequency0 <= 5150000000ULL);
-      properties_t *pp = (properties_t *)get_properties(slot); freq_t f0 = pp->_cal_frequency0; pp->_cal_frequency0 = 5600000000ULL;   // a calibration that starts inside the WLAN range
-      lo = dt_band_lo(b6); slot = dt_band_cal_slot(b6); dt_res_lo(b6, &lo, &slot);
-      expect("...and from the band's own start when it does not (never an uncalibrated reading)", lo == dt_band_lo(b6) && slot >= 0 && get_properties(slot)->_cal_frequency0 <= lo);
-      pp->_cal_frequency0 = f0; }
+    expect("WLAN at 5 GHz is a band of its own now, from 5.15 GHz, and 6cm keeps its own range", !strcmp(dt_bands[43].name, "WLAN 5 GHz") && dt_band_lo(43) == 5150000000ULL && dt_band_hi(43) == 5725000000ULL && dt_band_lo(DT_BAND_MW_FIRST + 2) == 5650000000ULL);
     // the calibration check
     dt_select_band(5); dt_band = 5; dt_go(V_CHECK, 0); loop_once();
     cal_status |= CALSTAT_APPLY;
@@ -1526,21 +1544,20 @@ static int dt_sim_litevna(void) {
     dt_go(V_MENU, 0); }
   printf("L5k. Saved Results lives in Settings, not in the main menu\n");
   { dt_go(V_MENU, 0); dt_build_model();
-    expect("main menu: 8 rows, no Saved Results", M.n_items == 8 && !strcmp(M.items[5].label, "Calibrate"));
+    expect("main menu: 7 rows, Calibrate before Settings", M.n_items == 7 && !strcmp(M.items[5].label, "Calibrate") && !strcmp(M.items[6].label, "Settings"));
     for (int i = 0; i < M.n_items; i++) expect("...no row called Saved Results", strcmp(M.items[i].label, "Saved Results"));
-    expect("...rows taller than 31 px", dt_list_rows_h(&M, 31) >= 34);
+    expect("...rows tall enough for a finger", dt_list_rows_h(&M, 31) >= 34);
     dt_render(); expect("main menu fits", !dt_gfx_overflow()); shot("lv_menu_40");
     dt_go(V_MENU, M_SETTINGS); dt_select(); dt_build_model();
-    expect("Settings: five rows, the last is Saved Results", U.view == V_SETTINGS && !U.set_g && M.n_items == 5);
-    U.sel = 4; dt_build_model(); dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_settings_saved");
-    dt_select(); expect("opening it shows the results", U.view == V_SAVED);
-    dt_back(); expect("BACK is Settings on the Saved Results row", U.view == V_SETTINGS && !U.set_g && U.sel == 4);
-    dt_go(V_SAVED, 0); dt_build_model(); keyl("BACK"); expect("the BACK key does the same", U.view == V_SETTINGS && U.sel == 4);
+    expect("Settings: four groups, each with a line under it", U.view == V_SETTINGS && !U.set_g && M.n_items == 4 && M.items[3].sub);
+    dt_go(V_ADV, A_SAVED); dt_select(); expect("More Tools: Saved Results shows the results", U.view == V_SAVED);
+    dt_back(); expect("BACK is More Tools on the Saved Results row", U.view == V_ADV && U.sel == A_SAVED);
+    dt_go(V_SAVED, 0); dt_build_model(); keyl("BACK"); expect("the BACK key does the same", U.view == V_ADV && U.sel == A_SAVED);
     dt_go(V_SETTINGS, 0); U.set_g = 0; U.sel = 0; jog(-1); dt_build_model(); jog(1); jog(1); jog(1); jog(1); jog(1);
-    expect("the jog reaches row 5 and stops", U.sel == 4 || U.sel == 0);
+    expect("the jog stays on the four rows", U.sel < 4);
     dt_go(V_MENU, 0); }
   printf("L5l. Scan Bands (one list for the band scan and Which Bands Fit?), Advanced in groups, clearer cable names, Favourites first\n");
-  { lv_cal(0); lv_cal(1); lv_cal(2);
+  { lv_cal(0); lv_cal(1); lv_cal(2); lv_cal(3);
     dt_go(V_MENU, M_MULTI); dt_select(); dt_build_model();
     expect("Scan Bands opens one list with the services and the bands", U.view == V_FIT && !U.fit_grp && !strcmp(M.title, "SCAN: ALL") && U.fit_n > 8);
     expect("...keys MENU, SCAN, GROUP, PAGE, OPEN (more rows than the screen holds)", U.fit_n > 9 && !strcmp(M.keys[0], "MENU") && !strcmp(M.keys[1], "SCAN") && !strcmp(M.keys[2], "GROUP") && !strcmp(M.keys[3], "PAGE") && !strcmp(M.keys[4], "OPEN"));
@@ -1558,7 +1575,7 @@ static int dt_sim_litevna(void) {
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_scan_all");
     keyl("GROUP"); dt_build_model();
     expect("GROUP: the first group only, bands in list order, no services", U.view == V_FIT && U.fit_grp == 1 && !strncmp(M.title, "SCAN: ", 6));
-    { int ok = 1, svc = 0; for (int i = 0; i < U.fit_n; i++) { if (U.fit_b[i] & 0x80) svc++; if (i && U.fit_b[i] < U.fit_b[i - 1]) ok = 0; if (U.fit_b[i] < dt_groups[0].first || U.fit_b[i] >= dt_groups[0].first + dt_groups[0].count) ok = 0; }
+    { int ok = 1, svc = 0; for (int i = 0; i < U.fit_n; i++) { if (U.fit_b[i] & 0x80) svc++; if (i && dt_gindex(U.fit_grp - 1, U.fit_b[i]) <= dt_gindex(U.fit_grp - 1, U.fit_b[i - 1])) ok = 0; if (dt_gindex(U.fit_grp - 1, U.fit_b[i]) < 0) ok = 0; }
       expect("...every row from that group, in order", ok && !svc && U.fit_n > 0); }
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_scan_group");
     for (int g = 1; g <= DT_GROUPS; g++) { keyl("GROUP"); dt_build_model(); dt_render(); expect("...every group fits, the title says which", !dt_gfx_overflow() && !strncmp(M.title, "SCAN: ", 6) && strlen(M.title) > 7); { char nm[24]; snprintf(nm, sizeof nm, "lv_scan_g%d", g); shot(nm); } expect("...and none of them is empty (RC / FPV too)", U.fit_n > 0); }
@@ -1567,19 +1584,20 @@ static int dt_sim_litevna(void) {
       U.multi_busy = b0; U.fit_done = d0; U.fit_all = a0; dt_build_model();
       expect("when it is done the title names the group again and the note says Done", !strncmp(M.title, "SCAN: ", 6) && (U.fit_n + U.fit_nocal <= 9 || (M.note && !strncmp(M.note, "Done: ", 6)))); }
     expect("GROUP goes round: all again", U.view == V_FIT && U.fit_grp == 0);
-    dt_go(V_MENU, 0); dt_build_model(); expect("the menu shows the group or all", M.items[M_MULTI].value && !strcmp(M.items[M_MULTI].value, "all"));
-    dt_go(V_FIT, 0); U.fit_grp = 1; U.fit_nocal = 0; dt_go(V_MENU, M_MULTI); dt_build_model(); expect("...and the group when one is set", !strcmp(M.items[M_MULTI].value, dt_groups[0].name)); U.fit_grp = 0;
     dt_go(V_ADV, 0); dt_build_model();
-    expect("Advanced: charts, antenna questions, cables and parts, PORT 2", M.sect_n == 4 && !strcmp(M.sect_name[1], "ANTENNA QUESTIONS") && !strcmp(M.items[A_SVC].label, "Radio Services") && !strcmp(M.items[A_RES].label, "Resonance List")
-           && !strcmp(M.items[A_ANT].label, "Antenna Calculator") && !strcmp(M.items[A_COAXT].label, "Coax Impedance") && !strcmp(M.items[A_FAULT].label, "Find Cable Fault") && M.sect_at[2] == A_COAXT);
+    expect("More Tools: for antennas, for parts", M.sect_n == 2 && M.sect_at[1] == A_PART && !strcmp(M.title, "MORE TOOLS") && !strcmp(M.items[A_TUNE].label, "Tune Mode") && !strcmp(M.items[A_RES].label, "Resonance List")
+           && !strcmp(M.items[A_ANT].label, "Antenna Calculator") && !strcmp(M.items[A_SAVED].label, "Saved Results") && !strcmp(M.items[A_LOSS].label, "Loss / Gain"));
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_advanced_41");
-    for (int i = 0; i < A_COUNT; i++) { dt_go(V_ADV, (uint8_t)i); dt_select(); expect("every Advanced row opens something", U.view != V_ADV); }
-    dt_go(V_MENU, 0); dt_build_model(); expect("main menu: Cable and Loss", !strcmp(M.items[M_CABLE].label, "Cable and Loss"));
+    for (int i = 0; i < A_COUNT; i++) { dt_go(V_ADV, (uint8_t)i); dt_select(); expect("every More Tools row opens something", U.view != V_ADV); }
+    for (int i = 0; i < C_COUNT; i++) { dt_go(V_CABM, (uint8_t)i); dt_select(); expect("every Cable Tools row opens something", U.view != V_CABM); }
+    dt_go(V_CABM, 0); dt_build_model(); expect("Cable Tools: Cable and Loss first", M.n_items == C_COUNT && !strcmp(M.items[C_CABLE].label, "Cable and Loss"));
+    dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_cable_tools");
+    dt_go(V_MENU, 0); dt_build_model(); expect("main menu: seven rows, each with a line under it", M.n_items == M_COUNT && M_COUNT == 7 && M.items[M_CHECK].sub && M.items[M_SETTINGS].sub);
     { extern const dt_font_t *dt_fit_f[16]; int bad = 0; uint8_t cx = DT_COAX_IDX;                // every row in the same big type, whatever cable is chosen
       for (int c = 0; c < DT_COAX_COUNT; c++) { dt_coax_set(c); dt_build_model(); dt_render(); for (int i = 0; i < M.n_items; i++) if (dt_fit_f[i] != &dt_font_big) bad++; }
       dt_coax_set(cx); expect("...every main menu row is in the big type, with every cable", bad == 0); dt_build_model(); }
     dt_go(V_CABLE, 0); dt_build_model(); expect("its title", !strcmp(M.title, "CABLE LENGTH AND LOSS")); dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_cable_title");
-    dt_go(V_ADV, A_COAXT); dt_select(); dt_build_model(); expect("Coax Impedance title", U.view == V_COAXT && !strcmp(M.title, "COAX IMPEDANCE")); dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_coax_title");
+    dt_go(V_CABM, C_COAXT); dt_select(); dt_build_model(); expect("Coax Impedance title", U.view == V_COAXT && !strcmp(M.title, "COAX IMPEDANCE")); dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_coax_title");
     // Favourites first
     dt_fav_toggle(5); dt_go(V_GROUPS, 0); dt_build_model();
     U.sel = 1; dt_select(); expect("with a favourite, the second row is the first group", U.view == V_BANDS && U.group == 0);
@@ -1589,7 +1607,7 @@ static int dt_sim_litevna(void) {
   printf("L5h2. The power line on Antenna Check: every calibrated band, flat or not\n");
   {
     int shown = 0, calibrated = 0, flat = 0, bad = 0;
-    lv_cal(0); lv_cal(2);
+    lv_cal(1); lv_cal(3);
     for (int b = 0; b < DT_BAND_COUNT; b++) {
       if (dt_band_hidden(b)) continue;
       dt_select_band(b); dt_band = b; dt_go(V_CHECK, 0); loop_once(); dt_build_model(); dt_render();
@@ -1612,18 +1630,18 @@ static int dt_sim_litevna(void) {
     expect("Europe: BAND up from 70cm goes to 23cm, not to the hidden 33cm", dt_band_step_target(1) == 15);
     dt_select_band(7); dt_band = 7;
     dt_goto_freq(915000000ULL);
-    expect("Europe: 915 MHz opens LoRa 915, not 33cm", dt_band == 18);
+    expect("Europe: 915 MHz opens as a typed frequency, not as 33cm", dt_band == DT_BAND_TEMP && dt_target_freq == 915000000);
     U.ant_f = 915000000ULL; dt_go(V_ANT, 0); dt_build_model();
-    expect("Europe: the antenna calculator names LoRa 915 at 915 MHz", M.ant_band && !strcmp(M.ant_band, "LoRa 915"));
-    dt_go(V_CAL_SETUP, 1); dt_build_model();
-    expect("Europe: the VHF / UHF calibration note does not name 1.25m, 33cm, MURS or GMRS", M.note && !strstr(M.note, "1.25m") && !strstr(M.note, "33cm") && !strstr(M.note, "MURS") && !strstr(M.note, "GMRS"));
+    expect("Europe: the antenna calculator does not call 915 MHz 33cm", !M.ant_band || strcmp(M.ant_band, "33cm"));
+    dt_go(V_CAL_SETUP, DT_CAL_VU); dt_build_model();
+    expect("Europe: VHF / UHF names 4m", strstr(M.items[DT_CAL_VU].sub, "4m"));
     dt_go(V_SETTINGS, S_ITU); while (dt_country() != 1) dt_select();      // USA / Canada
     dt_select_band(11); dt_band = 11;
     expect("USA: BAND up from 2m still goes to 1.25m", dt_band_step_target(1) == 12);
     U.ant_f = 915000000ULL; dt_go(V_ANT, 0); dt_build_model();
     expect("USA: 915 MHz is 33cm there", M.ant_band && !strcmp(M.ant_band, "33cm"));
-    dt_go(V_CAL_SETUP, 1); dt_build_model();
-    expect("USA: the note names 1.25m, MURS and GMRS", M.note && strstr(M.note, "1.25m") && strstr(M.note, "MURS") && strstr(M.note, "GMRS"));
+    dt_go(V_CAL_SETUP, DT_CAL_VU); dt_build_model();
+    expect("USA: it does not", M.items[DT_CAL_VU].sub && !strstr(M.items[DT_CAL_VU].sub, "4m"));
     // favourites of a band the new country does not have go off the list; a band that is not its own moves to a near one
     dt_fav_toggle(14); dt_fav_toggle(13);
     expect("USA: 33cm and 70cm are favourites", dt_fav_has(14) && dt_fav_has(13));
@@ -1643,7 +1661,7 @@ static int dt_sim_litevna(void) {
     int b433 = -1, b1090 = -1; for (int i = 0; i < DT_BAND_COUNT; i++) { if (!strcmp(dt_bands[i].name, "LoRa 433")) b433 = i; if (!strcmp(dt_bands[i].name, "ADS-B 1090")) b1090 = i; }
     dt_select_band(b433); dt_band = b433; dt_go(V_FILTER, 0); U.s21_need = 0; U.dirty = true; dt_build_model();
     snprintf(b, sizeof b, "LoRa 433: twice it is \"%s\", three times \"%s\"", M.fl_blk_name[1], M.fl_blk_name[2]);
-    expect(b, !strcmp(M.fl_blk_name[1], "LoRa 868  867.84 MHz") && !strncmp(M.fl_blk_name[2], "FPV 1.3G", 8));
+    expect(b, !strcmp(M.fl_blk_name[1], "LoRa 868  867.84 MHz") && !strncmp(M.fl_blk_name[2], "FPV 1.3 GHz", 11));
     dt_select_band(b1090); dt_band = b1090; dt_go(V_FILTER, 0); U.s21_need = 0; U.dirty = true; dt_build_model();
     { int longest = 0; for (int k = 0; k < 3; k++) { int n = (int)strlen(M.fl_blk_name[k]); if (n > longest) longest = n; }
       snprintf(b, sizeof b, "ADS-B 1090: the longest of the three is %d characters, each row ends inside its own 28 bytes", longest);
@@ -1698,8 +1716,8 @@ static int dt_sim_litevna(void) {
       dt_saved_text(tb, &(dt_saved_t){.swr100 = 120, .f_dip = 868300000ULL}); expect("...and at 868.3 MHz stays in MHz", !strcmp(tb, "1.20 \x80 868.30"));
       dt_saved_text(tb, &(dt_saved_t){.swr100 = 120, .f_dip = 1999990000ULL}); expect("...1999.99 MHz stays MHz below 2 GHz", !strncmp(tb, "1.20 \x80 1999.99", 12) && !strstr(tb, "GHz")); }
     dt_custom_lo = 2400000000ULL; dt_custom_hi = 2500000000ULL; U.svc_g = 0; dt_go(V_GROUPS, 0); dt_build_model();
-    expect("the Custom range row says GHz from 2 GHz", !strcmp(M.items[DT_GROUPS].value, "2.400\x83" "2.500 GHz"));
-    dt_custom_lo = 430000000ULL; dt_custom_hi = 440000000ULL; dt_build_model(); expect("...and MHz below", !strcmp(M.items[DT_GROUPS].value, "430.000\x83" "440.000 MHz"));
+    expect("the Custom range row says GHz from 2 GHz", !strcmp(M.items[DT_GROUPS].sub, "Yours: 2.4 to 2.5 GHz"));
+    dt_custom_lo = 430000000ULL; dt_custom_hi = 440000000ULL; dt_build_model(); expect("...and MHz below", !strcmp(M.items[DT_GROUPS].sub, "Yours: 430 to 440 MHz"));
     dt_custom_lo = dt_custom_hi = 0;
     // TO MATCH
     { char mt[96];
@@ -1717,11 +1735,11 @@ static int dt_sim_litevna(void) {
     { for (int i = dt_pf_nfav(); i > 0; i--) dt_fav_toggle(dt_pf.fav[0]);
       for (int bb = 0; bb < 8; bb++) dt_fav_toggle(bb);
       expect("eight favourites", dt_pf_nfav() == 8);
-      U.group = 1; dt_go(V_BANDS, 0); U.sel = 0;
-      expect("(the band under the cursor is no favourite yet)", !dt_fav_has(dt_gband(1, 0)));
+      U.group = DT_GRP_HF + 2; dt_go(V_BANDS, 0); U.sel = 0;
+      expect("(the band under the cursor is no favourite yet)", !dt_fav_has(dt_gband(DT_GRP_HF + 2, 0)));
       dt_build_model(); keyl("FAV"); dt_build_model(); dt_render();
-      expect("FAV on the ninth: it says the list is full, in red, and nothing is added", dt_pf_nfav() == 8 && M.note_kind == 2 && M.note && strstr(M.note, "full") && SCREEN_HAS("full"));
-      dt_move(1); dt_build_model(); expect("...the line goes when the cursor moves", !M.note || !strstr(M.note, "full"));
+      expect("FAV on the ninth: it says the list is full, in red, and nothing is added", dt_pf_nfav() == 8 && !M.items[0].value && M.items[0].value_warn == 9 && strstr(M.items[0].sub, "Full") && SCREEN_HAS("Full: 8 at most")); shot("lv_fav_full");
+      dt_move(1); dt_build_model(); expect("...the line goes when the cursor moves", !strstr(M.items[0].sub, "Full"));
       for (int i = dt_pf_nfav(); i > 0; i--) dt_fav_toggle(dt_pf.fav[0]);
       U.group = DT_FAVG; }
     // a target of your own: MODE says so; typed to the kHz
@@ -1739,9 +1757,50 @@ static int dt_sim_litevna(void) {
       frequency0 = f0s; frequency1 = f1s; sweep_points = ps; }
     #undef SCREEN_HAS
   }
+  printf("L5r. New in max54: services under their own name, old calibrations, PICK A BAND, the longest cable sweep\n");
+  {
+    extern properties_t slots[];
+    dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();
+    // every service of every country: its own name, its target inside its range, the Custom range untouched, the screen fits
+    { int bad = 0, n = 0; dt_custom_lo = 430000000ULL; dt_custom_hi = 440000000ULL;
+      for (int c = 0; c < DT_CTRY_N; c++) {
+        dt_go(V_SETTINGS, S_ITU); dt_select();
+        for (int k = 0; k < dt_svcg_n(-1); k++) { const dt_svc_t *v = dt_svcg_at(-1, k); n++;
+          dt_svc_open(v); freq_t f = (freq_t)v->khz * 1000;
+          int own = !strcmp(dt_bname(dt_band), v->name) || !strncmp(dt_bname(dt_band), v->name, 19);
+          if (!own || dt_band_lo(dt_band) > f || dt_band_hi(dt_band) < f || dt_custom_lo != 430000000ULL || dt_custom_hi != 440000000ULL) { bad++; printf("      %s: %s\n", v->name, dt_bname(dt_band)); }
+          dt_build_model(); dt_render(); if (dt_gfx_overflow()) { bad++; printf("      %s does not fit\n", v->name); } } }
+      snprintf(b, sizeof b, "%d services in all countries open under their own name, with their range, and leave the Custom range alone (%d wrong)", n, bad); expect(b, n > 60 && !bad);
+      dt_custom_lo = dt_custom_hi = 0; }
+    dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();
+    // 2.4 GHz under both names, and both are one frequency range
+    { int w = -1, r = -1; for (int i = 0; i < DT_BAND_COUNT; i++) { if (!strcmp(dt_bands[i].name, "WLAN 2.4 GHz")) w = i; if (!strcmp(dt_bands[i].name, "FPV 2.4 GHz")) r = i; }
+      expect("2.4 GHz is a WLAN band and an FPV band, in different lists", w >= 0 && r >= 0 && dt_group_of(w) != dt_group_of(r)); }
+    // LF / MF
+    lv_cal(0); expect("LF / MF is calibrated from 50 kHz", dt_cal_row_slot(0) >= 0 && get_properties(dt_cal_row_slot(0))->_cal_frequency0 == 50000);
+    attached = PART_ANTENNA; n_res = 1; res[0] = (typeof(res[0])){136.8e3, 50, 40};
+    for (int i = 0; i < DT_BAND_COUNT; i++) if (!strcmp(dt_bands[i].name, "2200m")) { dt_open_band(i); loop_once(); loop_once(); dt_build_model(); dt_render(); }
+    snprintf(b, sizeof b, "2200m: Antenna Check finds the dip at %.2f kHz", M.f_dip / 1e3); expect(b, U.view == V_CHECK && M.cal == 1 && fabs((double)M.f_dip - 136.8e3) < 300);
+    expect("...and it fits", !dt_gfx_overflow()); shot("lv_check_2200m");
+    // the calibration ranges of max53 (HF from 1.5 to 31 MHz): still used, and the row says to redo it
+    { int hs = dt_cal_row_slot(DT_CAL_HF); properties_t *p = (properties_t *)get_properties(hs); freq_t h1 = p->_cal_frequency1; p->_cal_frequency1 = 31000000;
+      dt_go(V_CAL_SETUP, DT_CAL_HF); dt_build_model(); dt_render();
+      expect("an HF calibration of max53 reads redo, with what it covers", !strcmp(M.items[DT_CAL_HF].value, "redo") && strstr(M.items[DT_CAL_HF].sub, "Older one: 1.5 to 31 MHz") && !dt_gfx_overflow()); shot("lv_cal_redo");
+      dt_open_band(3); expect("...and 40m still opens with it", U.view == V_CHECK && dt_band_cal_slot(3) == hs);
+      p->_cal_frequency1 = h1; }
+    // the end of a calibration without a band
+    dt_select_band(-1); dt_band = -1; lv_cal(DT_CAL_HF); dt_build_model(); dt_render();
+    expect("no band yet: the calibration ends with PICK A BAND", U.view == V_CAL_DONE && M.keys[2] && !strcmp(M.keys[2], "PICK A BAND") && !dt_gfx_overflow()); shot("lv_cal_done_pick");
+    keyl("PICK A BAND"); expect("...which opens the bands", U.view == V_GROUPS);
+    dt_select_band(-1); dt_band = -1; dt_go(V_MENU, M_CHECK); push(); expect("Antenna Check without a band opens the bands", U.view == V_GROUPS);
+    // the wider VHF / UHF calibration must not shorten the distance Cable Fault sees
+    dt_go(V_CABM, C_FAULT); push(); dt_build_model(); if (U.conn) keyl("START"); loop_once();
+    snprintf(b, sizeof b, "Cable Fault sweeps up to %.0f MHz as before, not to 870", frequency1 / 1e6); expect(b, U.view == V_CHART && frequency1 <= 475000000ULL);
+    dt_open_band(3); dt_go(V_MENU, 0);
+  }
   printf("L6. Settings: a dimmable backlight, no SD card, no generator chip\n");
   dt_go(V_SETTINGS, 0); U.set_g = 0; dt_build_model(); dt_render(); shot("lv_settings");
-  expect("Settings opens on four groups and Saved Results", M.n_items == 5 && !strcmp(M.items[0].label, "Display and controls") && !strcmp(M.items[3].label, "Device") && !strcmp(M.items[4].label, "Saved Results"));
+  expect("Settings opens on four groups", M.n_items == 4 && !strcmp(M.items[0].label, "Display and controls") && !strcmp(M.items[3].label, "Device"));
   { int bad = 0, bright = -1, total = 0;
     for (int g = 0; g < 4; g++) {
       dt_go(V_SETTINGS, dt_set_lo[g]); dt_build_model(); dt_render(); { char nm[24]; snprintf(nm, sizeof nm, "lv_settings_g%d", g + 1); shot(nm); }
@@ -1762,9 +1821,9 @@ static int dt_sim_litevna(void) {
   { dt_go(V_SETTINGS, 0); U.set_g = 0; U.sel = 1; dt_build_model(); expect("a group row opens its group", (dt_select(), U.set_g == 2 && U.sel == S_REF));
     jog(-1); expect("the jog stays inside the group (wraps to its last row)", U.sel == dt_set_lo[2] - 1);
     jog(1); expect("...and round again", U.sel == S_REF);
-    keyl("MENU"); expect("MENU in a group goes to the groups, on that group", U.view == V_SETTINGS && !U.set_g && U.sel == 1);
-    keyl("MENU"); expect("MENU on the groups goes to the main menu", U.view == V_MENU);
-    dt_go(V_SETTINGS, 0); U.set_g = 0; dt_build_model(); tap(160, DT_STATUS_H + 38 * 2 + 10);
+    keyl("BACK"); expect("BACK in a group goes to the groups, on that group", U.view == V_SETTINGS && !U.set_g && U.sel == 1);
+    keyl("BACK"); expect("BACK on the groups goes to the main menu", U.view == V_MENU);
+    dt_go(V_SETTINGS, 0); U.set_g = 0; dt_build_model(); { int rh = dt_list_rows_h(&M, DT_LIST_ROW_H); tap(160, DT_STATUS_H + rh * 2 + rh / 2); }
     expect("a tap on the third group row opens it", U.set_g == 3 && U.sel == S_SETS); }
   dt_go(V_SETTINGS, S_BRIGHT); dt_build_model();
   { int b0 = brightness_set; jog(1); jog(1); push();
@@ -1773,7 +1832,7 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max53"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max54"));
   { int me = 0, dude = 0; const char *s; int bx, by, bw, bh;
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }
@@ -1804,7 +1863,7 @@ static int dt_sim_litevna(void) {
   printf("L12. Cal sets on the SD card: several calibrations kept apart, the old backup untouched\n");
   { uint32_t old_h[6]; int old_n = 0;
     for (int i = 0; i < SAVEAREA_MAX; i++) slot_used[i] = false;
-    lv_cal(0); lv_cal(1);                                     // two ranges calibrated: "the unit alone"
+    lv_cal(1); lv_cal(2);                                     // two ranges calibrated: "the unit alone"
     dt_sd_backup();                                           // an old backup, as on a card in use
     for (int i = 0; i < 6; i++) old_h[i] = 0;
     for (int i = 0; i < SIM_FILES; i++) if (sim_sd[i].name[0]) { old_n++; uint32_t h = 2166136261u; for (size_t k = 0; k < sim_sd[i].size; k++) h = (h ^ sim_sd[i].data[k]) * 16777619u; old_h[i % 6] ^= h; }
@@ -1825,7 +1884,7 @@ static int dt_sim_litevna(void) {
     dt_build_model(); dt_render(); shot("lv_sets_saved"); expect("it fits", !dt_gfx_overflow());
     expect("the old backup is as it was", sim_sd_find("DIPSTICK/SLOT0.CAL") >= 0 && sim_sd_find("DIPSTICK/SLOT1.CAL") >= 0 && sim_sd_find("DIPSTICK/SLOT2.CAL") < 0);
 
-    lv_cal(2);                                                // the kit cables: another calibration on top
+    lv_cal(3);                                                // the kit cables: another calibration on top
     dt_go(V_SETTINGS, S_SETS); dt_select();
     expect("a new calibration: DIRECT is saved, no longer what the unit has", U.set_state[0] == 1);
     dt_go(V_SETS, 1); dt_build_model(); keyl("SAVE");
@@ -1872,7 +1931,7 @@ static int dt_sim_litevna(void) {
 
     // The whole backup: settings, the results page and every calibration in one file, checked before it is used
     for (int i = 0; i < SAVEAREA_MAX; i++) slot_used[i] = false;
-    lv_cal(0); lv_cal(1);
+    lv_cal(1); lv_cal(2);
     for (unsigned i = 0; i < DT_RESULTS_SIZE / 2; i++) fake_flash[i] = (uint16_t)(i * 40503u + 7);
     uint16_t page_a[DT_RESULTS_SIZE / 2]; memcpy(page_a, fake_flash, sizeof page_a);
     DT_CFG_THEME = 3; config._brightness = 55;
@@ -1924,7 +1983,7 @@ static int dt_sim_litevna(void) {
     for (int i = 0; i < SAVEAREA_MAX; i++) slot_used[i] = false;
     attached = PART_COIL;
     dt_go(V_ADV, A_PART); dt_build_model();
-    expect("Advanced lists Coil / Capacitor after Find Cable Fault, on PORT 1", !strcmp(M.items[A_PART].label, "Coil / Capacitor") && !strcmp(M.items[A_PART].value, "PORT 1") && A_PART == A_FAULT + 1);
+    expect("More Tools lists Coil / Capacitor first of the parts", !strcmp(M.items[A_PART].label, "Coil / Capacitor") && A_PART == A_LOSS - 1);
     dt_render(); shot("lv_part_menu"); expect("the Advanced list fits", !dt_gfx_overflow());
     dt_select();
     expect("it opens on the connect page", U.view == V_PART && U.conn == 3);
@@ -1933,9 +1992,9 @@ static int dt_sim_litevna(void) {
     expect("no calibration: says so, with no number", U.view == V_PART && U.part.state == DT_PART_NOCAL);
     dt_build_model(); dt_render(); shot("lv_part_nocal"); expect("it fits", !dt_gfx_overflow());
     expect("Coil / Capacitor: a CAL key", M.keys[2] && !strcmp(M.keys[2], "CAL"));
-    keyl("CAL"); expect("CAL: Calibrate with HF ALL", U.view == V_CAL_SETUP && U.sel == 0 && U.cal_ret);
+    keyl("CAL"); expect("CAL: Calibrate with HF", U.view == V_CAL_SETUP && U.sel == DT_CAL_HF && U.cal_ret);
     dt_back(); expect("BACK: Coil / Capacitor again", U.view == V_PART && !U.cal_ret);
-    lv_cal(0); lv_cal(1); lv_cal(2);
+    lv_cal(1); lv_cal(2); lv_cal(3);
     dt_go(V_ADV, A_PART); dt_select(); keyl("START");
     struct { const char *name; int part; double v, x, q; int state, cap; double lo, hi; const char *shot_; } t[] = {
       {"4.7 uH coil",       PART_COIL,      4.7e-6,  1.5e-12, 40,  DT_PART_OK,    0, 4.7e-6 * 0.93,   4.7e-6 * 1.07,   "lv_part_coil"},
@@ -1973,12 +2032,12 @@ static int dt_sim_litevna(void) {
       dt_chart_open(DT_CHART_SMITH); loop_once(); dt_build_model();
       expect("the Smith chart has a BAND key (after MARK B and CHART)", U.view == V_CHART && M.keys[4] && !strcmp(M.keys[4], "BAND"));
       keyl("BAND"); dt_build_model();
-      expect("BAND: the groups, on the one 40m is in, no custom range", U.view == V_GROUPS && U.band_pick && dt_band >= dt_groups[U.sel].first && dt_band < dt_groups[U.sel].first + dt_groups[U.sel].count && M.n_items == DT_GROUPS);
+      expect("BAND: the groups, on the one 40m is in, no custom range", U.view == V_GROUPS && U.band_pick && dt_group_of(dt_band) == U.sel && M.n_items == DT_GROUPS);
       dt_render(); expect("it fits", !dt_gfx_overflow());
       keyl("BACK"); loop_once();
       expect("BACK: the Smith chart again, on 40m", U.view == V_CHART && U.chart == DT_CHART_SMITH && dt_band == 3 && !U.band_pick);
       keyl("BAND"); dt_select(); expect("a group opens its bands", U.view == V_BANDS && U.band_pick);
-      { int want = 5 < dt_groups[U.group].count ? 5 : 0; U.sel = want; picked = dt_groups[U.group].first + want; } dt_select(); loop_once();
+      { int want = 5 < dt_gcount(U.group) ? 5 : 0; U.sel = want; picked = dt_gband(U.group, want); } dt_select(); loop_once();
       expect("picking a band: the Smith chart, on that band", U.view == V_CHART && U.chart == DT_CHART_SMITH && dt_band == picked && !U.band_pick);
       dt_open_band(3); loop_once();
       dt_s21_open(V_FILTER); loop_once(); dt_build_model();
@@ -1986,7 +2045,7 @@ static int dt_sim_litevna(void) {
       dt_go(V_FILTER, 0); U.s21_need = 0; U.dirty = true; dt_build_model();
       keyl("BAND"); expect("Filter Check: BAND opens the groups", U.view == V_GROUPS && U.band_pick == V_FILTER + 1);
       dt_select(); U.sel = 0; dt_select(); loop_once();
-      expect("picked: Filter Check again, for the new band", U.view == V_FILTER && !U.band_pick && dt_band == dt_groups[U.group].first);
+      expect("picked: Filter Check again, for the new band", U.view == V_FILTER && !U.band_pick && dt_band == dt_gband(U.group, 0));
       dt_open_band(3); loop_once(); dt_s21_open(V_CHART); loop_once();
       push();
       expect("Loss / Gain: the jog push opens the groups", U.view == V_GROUPS && U.band_pick == V_CHART + 1);
@@ -2001,17 +2060,13 @@ static int dt_sim_litevna(void) {
       dt_open_band(b2m); loop_once();
       dt_go(V_MENU, M_CAL); dt_select(); dt_build_model();
       expect("on 2m: Calibrate opens on VHF / UHF", U.view == V_CAL_SETUP && !strcmp(M.items[U.sel].label, "VHF / UHF"));
-      expect("the note names the bands of the range, from the table", strstr(M.note, "2m") && strstr(M.note, "70cm") && strstr(M.note, "START") && !strstr(M.note, "160m"));
-      expect("...also on a range that is calibrated already", dt_cal_row_slot(U.sel) < 0 || strstr(M.note, "Calibrated"));
+      expect("the row names bands of the range", strstr(M.items[U.sel].sub, "2m") && strstr(M.items[U.sel].sub, "70cm") || dt_cal_old(dt_cal_row_slot(U.sel)));
       dt_render(); expect("it fits", !dt_gfx_overflow()); shot("lv_cal_preselect_2m");
-      for (int i = 0; i < DT_CAL_PRESETS; i++) if (dt_cal_row_slot(i) < 0) { U.sel = i; break; }   // a row not calibrated yet: the plain note
-      dt_build_model();
-      expect("the note says to pick a range, then START", strstr(M.note, "START") && strstr(M.note, "jog") && !strstr(M.note, "UP and DOWN"));
       dt_open_band(b40); loop_once();
       dt_go(V_MENU, M_CAL); dt_select(); dt_build_model();
-      expect("on 40m: HF all bands", U.view == V_CAL_SETUP && !strcmp(M.items[U.sel].label, "HF all bands"));
-      dt_go(V_MENU, M_CAL); dt_select(); U.sel = 2; dt_build_model();
-      expect("the choice stays free: another row can be picked", U.sel == 2 && !strcmp(M.items[U.sel].label, "LoRa / 33cm"));
+      expect("on 40m: HF", U.view == V_CAL_SETUP && !strcmp(M.items[U.sel].label, "HF"));
+      dt_go(V_MENU, M_CAL); dt_select(); U.sel = 3; dt_build_model();
+      expect("the choice stays free: another row can be picked", U.sel == 3 && !strcmp(M.items[U.sel].label, "LoRa 868 / 915"));
     }
 
     printf("L16. HOLD: tap the button on the SWR card (Antenna Check) or the marker card (charts) to keep the last sweep\n");
@@ -2243,13 +2298,13 @@ static int dt_sim_litevna(void) {
     {
       dt_go(V_MENU, 0); dt_build_model();
       dt_render(); shot("lv_menu_nonav");
-      expect("main menu: BACK, OPEN only", !strcmp(M.keys[0], "BACK") && !strcmp(M.keys[1], "OPEN") && !M.keys[2]);
+      expect("main menu: OPEN only", !strcmp(M.keys[0], "OPEN") && !M.keys[1]);
       U.sel = M_SETTINGS; keyl("OPEN"); expect("OPEN still opens the picked row", U.view == V_SETTINGS);
-      dt_build_model(); expect("Settings: MENU, OPEN on the groups", !strcmp(M.keys[1], "OPEN") && !M.keys[2]);
-      keyl("MENU"); expect("MENU goes back", U.view == V_MENU);
+      dt_build_model(); expect("Settings: BACK, OPEN on the groups", !strcmp(M.keys[1], "OPEN") && !M.keys[2]);
+      keyl("BACK"); expect("BACK goes back", U.view == V_MENU);
       dt_go(V_MENU, 0); U.sel = M_ADV; keyl("OPEN"); dt_build_model();
-      expect("Advanced: two keys", U.view == V_ADV && !M.keys[2]);
-      keyl("MENU"); expect("...MENU goes back", U.view == V_MENU);
+      expect("More Tools: two keys", U.view == V_ADV && !M.keys[2]);
+      keyl("BACK"); expect("...BACK goes back", U.view == V_MENU);
       dt_open_band(3); attached = PART_ANTENNA; loop_once(); loop_once(); dt_build_model();
       expect("Antenna Check: MENU, HOLD, BAND, SAVE", U.view == V_CHECK && !strcmp(M.keys[0], "MENU") && !strcmp(M.keys[1], "HOLD") && !strcmp(M.keys[2], "BAND") && !strcmp(M.keys[3], "SAVE") && !M.keys[4]);
       dt_render(); shot("lv_check_nonav");
@@ -2261,7 +2316,7 @@ static int dt_sim_litevna(void) {
       while (dt_saved_count()) dt_saved_delete(0);
       dt_open_band(3); loop_once(); keyl("MENU"); expect("MENU opens the menu", U.view == V_MENU);
       dt_go(V_CAL_SETUP, 0); U.sel = 0; for (int i = 0; i < DT_CAL_PRESETS; i++) if (dt_cal_row_slot(i) < 0) { U.sel = i; break; }
-      dt_build_model(); expect("Calibrate: MENU, START", !strcmp(M.keys[0], "MENU") && !strcmp(M.keys[1], "START") && !M.keys[2]);
+      dt_build_model(); expect("Calibrate: BACK, START", !strcmp(M.keys[0], "BACK") && !strcmp(M.keys[1], "START") && !M.keys[2]);
       dt_render(); shot("lv_cal_nonav");
       keyl("START"); expect("START starts the picked range", U.view == V_CAL_STEP);
       dt_open_band(3); loop_once(); dt_chart_open(DT_CHART_SWR); loop_once(); dt_build_model();

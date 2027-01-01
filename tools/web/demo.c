@@ -153,7 +153,7 @@ API("push") void demo_push(int held) { q_btn = EVT_BUTTON_SINGLE_CLICK; q_releas
 API("connect") int demo_connect(int what) { if (what >= 0) chosen = what; return now_on = chosen ? chosen : wanted(); }
 // The page's shortcuts: a menu row, opened as if it was tapped
 API("open") void demo_open(int n) {
-  static const struct { uint8_t view, row; } go[] = {{V_MENU, M_CHECK}, {V_MENU, M_MULTI}, {V_ADV, A_SMITH}, {V_MENU, M_CABLE},
+  static const struct { uint8_t view, row; } go[] = {{V_MENU, M_CHECK}, {V_MENU, M_MULTI}, {V_ADV, A_CHARTS}, {V_CABM, C_CABLE},
                                                      {V_ADV, A_FILTER}, {V_ADV, A_CHOKE}, {V_MENU, M_CAL}, {V_MENU, M_SETTINGS}};
   if (n < 0 || n >= (int)(sizeof go / sizeof go[0])) return;
   if (mode >= LEAVING) return;

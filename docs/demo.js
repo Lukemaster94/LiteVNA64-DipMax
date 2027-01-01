@@ -5,7 +5,7 @@
   const W = 320, H = 480;
   const PARTS = ["Automatic: what the screen asks for", "An antenna", "Nothing", "10 m of RG-58, open at the end", "A 4.7 \u00b5H coil", "A band-pass filter for this band, between the ports",
     "A common-mode choke between the ports", "A short cable between the ports", "OPEN from the kit", "SHORT from the kit", "LOAD from the kit", "The choke's leads, joined", "The choke's leads, apart", "10 m of RG-58, shorted at the end"];
-  const START = ["Antenna Check", "Scan Bands", "Smith Chart", "Cable and Loss", "Filter Check", "Choke Check", "Calibrate", "Settings"];
+  const START = ["Antenna Check", "Scan Bands", "Charts", "Cable and Loss", "Filter Check", "Choke Check", "Calibrate", "Settings"];
 
   // The program needs almost nothing from outside: it prints, and it has no files
   function load(module, print) {

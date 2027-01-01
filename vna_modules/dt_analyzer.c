@@ -62,7 +62,7 @@ const dt_band_t dt_bands[DT_BANDS_ALL] = {
   {2300000000U, 2450000000U, "13cm"},
   {3300000000U, 3500000000U, "9cm"},
   {5650000000ULL, 5850000000ULL, "6cm"},
-  {5725000000ULL, 5875000000ULL, "5.8G WLAN"},
+  {5725000000ULL, 5875000000ULL, "WLAN 5.8 GHz"},
 #endif
 #ifdef DT_BAND_RC_FIRST
   // RC / FPV group (LiteVNA 64 only): remote control and video links, one list for choosing antennas.
@@ -70,14 +70,28 @@ const dt_band_t dt_bands[DT_BANDS_ALL] = {
   {  433050000,   434790000, "RC 433"},
   {  863000000,   870000000, "RC 868"},
   {  902000000,   928000000, "RC 915"},
-  {1010000000U,  1360000000U, "FPV 1.3G"},
-  {2400000000U,  2483500000U, "FPV 2.4G"},
-  {5475000000ULL, 5985000000ULL, "FPV 5.8G"},
-  {5725000000ULL, 5875000000ULL, "FPV 5.8G EU"},   // the channels that are legal in Germany and the EU
+  {1010000000U,  1360000000U, "FPV 1.3 GHz"},
+  {2400000000U,  2483500000U, "FPV 2.4 GHz"},
+  {5475000000ULL, 5985000000ULL, "FPV 5.8 GHz"},
+  {5725000000ULL, 5875000000ULL, "FPV 5.8 GHz EU"},   // the channels that are legal in Germany and the EU
+#endif
+#ifdef DT_BAND_NEW_FIRST
+  // Long and medium wave, 4m and the two WLAN bands that were missing (LiteVNA 64 only). The same frequencies may sit in two
+  // lists under two names (WLAN 2.4 GHz and FPV 2.4 GHz): everyone looks for the name they know. Last again.
+  {     148500,      283500, "Long wave"},
+  {     135700,      137800, "2200m"},
+  {     472000,      479000, "630m"},
+  {     526500,     1606500, "Medium wave"},
+  {   70000000,    70500000, "4m"},
+  {2400000000U,  2483500000U, "WLAN 2.4 GHz"},
+  {5150000000ULL, 5725000000ULL, "WLAN 5 GHz"},
 #endif
 #ifdef DT_CUSTOM_RANGE
   // The range the user typed (DT_BAND_CUSTOM). Its edges are dt_custom_lo and dt_custom_hi.
   {0, 0, "Custom"},
+#endif
+#ifdef DT_BAND_TEMP
+  {0, 0, "Typed"},                                  // DT_BAND_TEMP: dt_temp_lo, dt_temp_hi, and its name from dt_ui.c
 #endif
 };
 
@@ -85,7 +99,11 @@ const dt_band_t dt_bands[DT_BANDS_ALL] = {
 static const struct { uint8_t band, region; freq_t lo, hi; } dt_edge_ov[] = {
   { 0, DT_ITU_R1,   1810000UL,   2000000UL },  // 160m from 1.81
   { 1, DT_ITU_R1,   3500000UL,   3800000UL },  // 80m to 3.8
+#ifdef DT_LITEVNA
+  { 2, DT_ITU_R1,   5351500UL,   5366500UL },  // 60m: WRC-15, 5.3515-5.3665 (the middle of the UK's old segments is outside it)
+#else
   { 2, DT_ITU_R1,   5258500UL,   5406500UL },  // 60m: the UK's 11 segments, 5.2585-5.4065 (covers WRC-15's 5.3515-5.3665)
+#endif
   { 3, DT_ITU_R1,   7000000UL,   7200000UL },  // 40m to 7.2
   {10, DT_ITU_R1,  50000000UL,  52000000UL },  // 6m to 52
   {11, DT_ITU_R1, 144000000UL, 146000000UL },  // 2m to 146
@@ -94,12 +112,21 @@ static const struct { uint8_t band, region; freq_t lo, hi; } dt_edge_ov[] = {
   { 3, DT_ITU_R3,   7000000UL,   7200000UL },  // 40m to 7.2
   {13, DT_ITU_R3, 430000000UL, 440000000UL },  // 70cm 430-440 (IARU Region 3 band plan R3-004; Australia also uses 420-450)
   {23, DT_ITU_R1,  26565000UL,  27405000UL },  // CB: Germany's 80 channels, 26.565-27.405 (the 40 channel block alone is 26.965-27.405)
+#ifdef DT_BAND_NEW_FIRST
+  {27, DT_ITU_R1, 3400000000ULL, 3475000000ULL },  // 9cm: 3400-3475 (IARU Region 1)
+  {27, DT_ITU_R2, 3300000000ULL, 3450000000ULL },  // 9cm: the USA's 3300-3450
+  {40, DT_ITU_R2,    525000UL,   1705000UL },  // medium wave in the Americas
+#endif
 };
 
 freq_t dt_target_freq = 0;   // 0 = use sweep center
 int8_t dt_band = -1;         // -1 = no band preset
 #ifdef DT_CUSTOM_RANGE
 freq_t dt_custom_lo, dt_custom_hi;   // the custom range (dt_ui.c sets and stores it); hi 0 = none set
+#endif
+#ifdef DT_BAND_TEMP
+freq_t dt_temp_lo, dt_temp_hi, dt_temp_f;   // a radio service or a typed frequency (dt_ui.c): edges and target; hi 0 = none
+bool dt_temp_exact;                         // swept as it is, without a margin (a saved result: its own sweep)
 #endif
 int8_t dt_mode = DT_MODE_BAND;
 int8_t dt_itu = DT_ITU_R2;
@@ -229,6 +256,9 @@ freq_t dt_band_lo(int b) {
 #ifdef DT_CUSTOM_RANGE
   if (b == DT_BAND_CUSTOM) return dt_custom_lo;
 #endif
+#ifdef DT_BAND_TEMP
+  if (b == DT_BAND_TEMP) return dt_temp_lo;
+#endif
   if (b < 0 || b >= DT_BAND_COUNT) return 0;
   for (unsigned i = 0; i < sizeof dt_edge_ov / sizeof dt_edge_ov[0]; i++)
     if (dt_edge_ov[i].band == (uint8_t)b && dt_edge_ov[i].region == (uint8_t)dt_itu)
@@ -239,6 +269,9 @@ freq_t dt_band_lo(int b) {
 freq_t dt_band_hi(int b) {
 #ifdef DT_CUSTOM_RANGE
   if (b == DT_BAND_CUSTOM) return dt_custom_hi;
+#endif
+#ifdef DT_BAND_TEMP
+  if (b == DT_BAND_TEMP) return dt_temp_hi;
 #endif
   if (b < 0 || b >= DT_BAND_COUNT) return 0;
   for (unsigned i = 0; i < sizeof dt_edge_ov / sizeof dt_edge_ov[0]; i++)
@@ -252,6 +285,19 @@ freq_t dt_band_center(int b) {
   return lo + (hi - lo) / 2;
 }
 
+// What is swept on each side of a band: half the band, but never more than a quarter of its lower edge (medium wave
+// is three times as high at its end as at its start). Nothing for the custom range: swept, and calibrated, as typed.
+freq_t dt_band_margin(int b) {
+#ifdef DT_CUSTOM_RANGE
+  if (b == DT_BAND_CUSTOM) return 0;
+#endif
+#ifdef DT_BAND_TEMP
+  if (b == DT_BAND_TEMP && dt_temp_exact) return 0;
+#endif
+  freq_t lo = dt_band_lo(b), m = (dt_band_hi(b) - lo) / 2;
+  return m > lo / 4 ? lo / 4 : m;
+}
+
 void dt_mode_apply(void);   // below (nanovna.h declares it; the simulators stub that header)
 
 void dt_itu_apply(int region) {
@@ -262,17 +308,38 @@ void dt_itu_apply(int region) {
 
 #ifdef DT_LITEVNA
 freq_t dt_band_target_pref(int band);   // dt_ui.c
+// What differs from the table above or is not in it (bands 26 up), in kHz. Region 0: every region. DT_MODE_BAND is where
+// the band opens, when the middle of the band is not where anyone transmits. Sources: IARU Region 1 VHF Managers Handbook
+// (50.150, 70.200 and 70.450, 1296.200 and 1297.500, 2320.200, 3400.100, 5760.200); CB in Europe: FM, channel 9 27.065.
+static const struct { uint8_t band, region, mode; uint32_t khz; } dt_mode_ov[] = {
+  {10, DT_ITU_R1, DT_MODE_BAND,   50150}, {15, DT_ITU_R1, DT_MODE_BAND, 1296200}, {15, DT_ITU_R1, DT_MODE_SSB, 1296200},
+  {15, DT_ITU_R1, DT_MODE_FM,   1297500}, {23, DT_ITU_R1, DT_MODE_FM,     27065},
+  {26, DT_ITU_R1, DT_MODE_BAND, 2320200}, {26, DT_ITU_R1, DT_MODE_SSB,  2320200}, {27, DT_ITU_R1, DT_MODE_BAND, 3400100},
+  {27, DT_ITU_R1, DT_MODE_SSB,  3400100}, {28, DT_ITU_R1, DT_MODE_BAND, 5760200}, {28, DT_ITU_R1, DT_MODE_SSB,  5760200},
+  {41, 0, DT_MODE_BAND, 70200}, {41, 0, DT_MODE_CW, 70200}, {41, 0, DT_MODE_SSB, 70200}, {41, 0, DT_MODE_FM, 70450},
+};
+static freq_t dt_mode_over(int band, int mode) {
+  for (unsigned i = 0; i < sizeof dt_mode_ov / sizeof dt_mode_ov[0]; i++)
+    if (dt_mode_ov[i].band == band && dt_mode_ov[i].mode == mode && (!dt_mode_ov[i].region || dt_mode_ov[i].region == dt_itu)) return (freq_t)dt_mode_ov[i].khz * 1000;
+  return 0;
+}
 #endif
 freq_t dt_mode_target(int band, int mode) {
   if (band < 0 || band >= DT_BANDS_ALL) return 0;
   if (mode <= DT_MODE_BAND || mode >= DT_MODE_COUNT) {
 #ifdef DT_LITEVNA
     if (band < DT_BAND_COUNT) { freq_t o = dt_band_target_pref(band); if (o) return o; }   // a target typed for this band, or LoRa 868 on 868.3
+    if (band == DT_BAND_TEMP && dt_temp_f) return dt_temp_f;
+    { freq_t o = dt_mode_over(band, DT_MODE_BAND); if (o) return o; }
 #endif
     return dt_band_center(band);
   }
 #ifdef DT_CUSTOM_RANGE
   if (band == DT_BAND_CUSTOM) return 0;            // a typed range has no band plan: its middle only
+#endif
+#ifdef DT_LITEVNA
+  if (band >= DT_BAND_COUNT) return 0;             // nor has a service
+  { freq_t o = dt_mode_over(band, mode); if (o) return o; }
 #endif
   return dt_mode_hz[dt_itu_table()][band][mode - 1];
 }
@@ -553,10 +620,9 @@ float dt_s21_db_at(freq_t f) {
 // show a filter's skirts and what it does to the second and third harmonic. The custom range is
 // swept as typed either way.
 void dt_s21_window(int b, int wide, freq_t *lo, freq_t *hi) {
-  freq_t l = dt_band_lo(b), h = dt_band_hi(b), m = (h - l) / 2;
+  freq_t l = dt_band_lo(b), h = dt_band_hi(b), m = dt_band_margin(b);
 #ifdef DT_CUSTOM_RANGE
-  if (b == DT_BAND_CUSTOM) m = 0;
-  else
+  if (b != DT_BAND_CUSTOM)
 #endif
   if (wide) {
     freq_t c = l / 2 + h / 2;
@@ -761,6 +827,16 @@ void dt_cable_analyze(dt_cable_t *c, freq_t f_lo, freq_t f_hi) {
 // near a quarter-wave resonance, where one of the two is near 0 or infinite,
 // are left out: only those where |Zshort / Zopen| is between 0.1 and 10 count.
 //------------------------------------------------------------------------------
+#ifdef DT_LITEVNA
+// How far a cable is swept with the calibration in use: to 31 or 475 MHz, where HF and VHF/UHF ended until max53. Both reach
+// further now, but 201 points over more than that lie too far apart to follow the phase of a long cable from one to the next.
+freq_t dt_cable_top(void) {
+  freq_t top = cal_frequency0 < 31000000 ? 31000000 : 475000000;
+  return cal_frequency0 < top && cal_frequency1 > top ? top : cal_frequency1;
+}
+#else
+#define dt_cable_top() cal_frequency1
+#endif
 #define DT_COAX_KEEP 101                        // open-end points kept (every stride-th): 404 bytes
 static int16_t dt_open_g[DT_COAX_KEEP][2];      // open-end reflection, x 32000
 static uint8_t dt_coax_stride;
@@ -776,7 +852,7 @@ static bool dt_coax_sweep(int slot) {                   // false if the calibrat
 #else
 static void dt_coax_sweep(int slot) {
   load_properties(slot);
-  dt_sweep_now(cal_frequency0, cal_frequency1, SWEEP_POINTS_MAX);
+  dt_sweep_now(cal_frequency0, dt_cable_top(), SWEEP_POINTS_MAX);
 }
 #endif
 
@@ -910,7 +986,10 @@ int dt_band_cal_slot(int b) {
   // before one that covers the band alone. Without this the lists could name another calibration
   // than the one a band is measured with: one made for a custom range can cover a band's own edges
   // and not its view.
-  { freq_t lo = dt_band_lo(b), hi = dt_band_hi(b), margin = (hi - lo) / 2;
+#ifdef DT_BAND_TEMP
+  if (b == DT_BAND_TEMP && dt_temp_hi <= dt_temp_lo) return -1;
+#endif
+  { freq_t lo = dt_band_lo(b), hi = dt_band_hi(b), margin = dt_band_margin(b);
     int slot = dt_find_cal_slot(lo - margin, hi + margin);
     if (slot >= 0) return slot; }
 #endif
@@ -1119,12 +1198,9 @@ int dt_cal_repair(void) {
 int dt_select_band(int b) {
   if (b < 0 || b >= DT_BANDS_ALL) return -1;
   freq_t lo = dt_band_lo(b), hi = dt_band_hi(b);
-  freq_t margin = (hi - lo) / 2;                     // show half a band each side
+  freq_t margin = dt_band_margin(b);                 // show half a band each side; what was typed is what is swept
 #ifdef DT_CUSTOM_RANGE
-  if (b == DT_BAND_CUSTOM) {
-    if (hi <= lo) return -1;                         // none set
-    margin = 0;                                      // what was typed is what is swept
-  }
+  if (b >= DT_BAND_CUSTOM && hi <= lo) return -1;    // none set
 #endif
   freq_t start = lo - margin, stop = hi + margin;
   // Prefer a slot covering the whole view, then one covering at least the band

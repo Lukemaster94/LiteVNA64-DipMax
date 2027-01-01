@@ -118,6 +118,9 @@ typedef struct {
   uint8_t value_good;    // draw value in the "good" color
   uint8_t value_warn;    // draw value in the "warn" color
   uint8_t stars;         // 1-5: star rating drawn left of the value, 0 none
+#ifdef DT_LITEVNA
+  const char *sub;       // a second line under the label, in the body type: every row of a list has one, or none has
+#endif
 } dt_item_t;
 
 typedef struct {
@@ -258,7 +261,7 @@ typedef struct {
   dt_hz_t cal_lo, cal_hi;
   uint16_t cal_points;
   const char *cal_bands;       // e.g. "160m - 10m"
-  const char *cal_band_list[12];
+  const char *cal_band_list[16];
   uint8_t cal_band_n;
 #ifdef DT_CAL_EVERYTHING
   uint8_t cal_rough;           // the calibration just saved is Everything: used only where no other reaches
@@ -375,7 +378,11 @@ int dt_chart_hit(const dt_model_t *m, int x, int y);
 #define DT_KB_COUNT   43
 static const char dt_kb_chars[DT_KB_KEYS + 1] = "1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM.:%";
 #endif
+#ifdef DT_LITEVNA
+#define DT_KP_MIN     50000                             // 50 kHz: what the unit reaches
+#else
 #define DT_KP_MIN     10000                             // 10 kHz
+#endif
 #define DT_KP_Y       (DT_SMALL ? 100 : 128)
 #define DT_KP_ROW_H   (DT_SMALL ? 46 : 76)
 // Key under a touch: '0'-'9', '.', '<' (backspace) or 0 for none

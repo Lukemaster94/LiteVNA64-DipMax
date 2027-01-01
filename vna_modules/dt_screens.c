@@ -116,7 +116,11 @@ char *dt_fmt_freq(char *p, dt_hz_t hz) {
   if (DT_GHZ(hz)) { p = dt_fmt_fixed(p, hz / 1e9f, 3); return cat(p, " GHz"); }   // 1.296 GHz, 5.800 GHz
 #endif
   if (hz >= 1000000) { p = dt_fmt_fixed(p, hz / 1e6f, hz >= 100000000 ? 2 : 3); return cat(p, " MHz"); }
+#ifdef DT_LITEVNA
+  if (hz >= 1000)    { p = dt_fmt_fixed(p, hz / 1e3f, hz % 1000 ? 1 : 0);      return cat(p, " kHz"); }   // 136.8 kHz: 2200m is 2.1 kHz wide
+#else
   if (hz >= 1000)    { p = dt_fmt_fixed(p, hz / 1e3f, hz >= 100000 ? 0 : 1);    return cat(p, " kHz"); }
+#endif
   p = dt_fmt_uint(p, (uint32_t)hz);
   return cat(p, " Hz");
 }
@@ -124,11 +128,17 @@ char *dt_fmt_freq(char *p, dt_hz_t hz) {
 #ifdef DT_FREQ64
 // A frequency for the marker lines: "14.2000 MHz", and from 1 GHz up "4.6000 GHz"
 static char *fmt_mark(char *b, dt_hz_t f) {
+#ifdef DT_LITEVNA
+  if (f < 1000000) return cat(dt_fmt_fixed(b, f / 1e3f, 2), " kHz");
+#endif
   if (DT_GHZ(f)) return cat(dt_fmt_fixed(b, f / 1e9f, 4), " GHz");
   return cat(dt_fmt_fixed(b, f / 1e6f, f < 100000000U ? (DT_SMALL ? 3 : 4) : 3), " MHz");
 }
 // Two edges, "4.370 " NDASH " 4.830 GHz" from 1 GHz up, else as before: MHz, `dec` decimals under 100 MHz
 static char *fmt_edges(char *b, dt_hz_t lo, dt_hz_t hi, int dec) {
+#ifdef DT_LITEVNA
+  if (lo < 1000000 && hi < 2000000) { b = dt_fmt_fixed(b, lo / 1e3f, 1); b = cat(b, " " NDASH " "); return cat(dt_fmt_fixed(b, hi / 1e3f, 1), " kHz"); }
+#endif
   if (DT_GHZ(hi)) { b = dt_fmt_fixed(b, lo / 1e9f, 3); b = cat(b, " " NDASH " "); return cat(dt_fmt_fixed(b, hi / 1e9f, 3), " GHz"); }
   b = dt_fmt_fixed(b, lo / 1e6f, lo < 100000000U ? dec : 2); b = cat(b, " " NDASH " ");
   return cat(dt_fmt_fixed(b, hi / 1e6f, hi < 100000000U ? dec : 2), " MHz");
@@ -182,10 +192,10 @@ static void status_bar(const dt_model_t *m) {
     if (scal) need += dt_text_width(&dt_font_small, calt) + 12;
     if (sb)   need += dt_text_width(&dt_font_small, m->band) + 12;
     if (x + tw + need <= DT_W - 2) break;
-    if (pass == 0) sb = false;
+    if (pass == 0) title = status_title_short(title);   // what is measured stays ("Meshtastic EU 868"): the title gets shorter first
     else if (pass == 1) sbat = false;
     else if (pass == 2) { if (m->cal == 1) scal = false; }
-    else if (pass == 3) title = status_title_short(title);
+    else if (pass == 3) sb = false;
     else if (pass == 4) sz = false;
     else sext = false;
   }
@@ -542,10 +552,15 @@ static const char *fit_label(const char *s, int maxw, const dt_font_t **f) {
 }
 #endif
 #ifdef DT_LITEVNA
+#define DT_ROW2_H (dt_font_big.height + dt_font_body.height - 2)   // the two lines of a row with a sub
 // The height of a list row as build_list draws it: the same number the touch code has to divide by
 int dt_list_rows_h(const dt_model_t *m, int row_h) {
-  if (m->sect_n) row_h = m->n_items == 8 ? 34 : DT_SECT_ROW_H;   // the main menu (8 rows) has room for taller ones
   const int sect_h = m->sect_n * DT_SECT_H;
+  if (m->n_items && m->items[0].sub) {                         // rows of two lines: as tall as the screen has room for, 60 at most
+    int h = (DT_KEYS_Y - DT_STATUS_H - sect_h - (m->guide ? 82 : 0)) / m->n_items;
+    return h > 60 ? 60 : h;
+  }
+  if (m->sect_n) row_h = DT_SECT_ROW_H;
   if (m->note_tight && (m->note || m->note_rows) && m->n_items) {                    // the note matters here: tighter rows make room for it
     int r = (DT_KEYS_Y - DT_STATUS_H - sect_h - 22 - 18 * (m->note_rows ? m->note_rows : wrap_lines(DT_W - 36, &dt_font_body, m->note))) / m->n_items;
     if (r < row_h && r >= (m->note_rows ? 22 : 24)) row_h = r;   // Settings (note_rows) may go to 22 px: its note must show whatever is marked
@@ -610,7 +625,12 @@ static void build_list(const dt_model_t *m, int row_h) {
 #ifdef DT_GFX_INSPECT
       if (i < 16) { dt_fit_f[i] = lf; dt_fit_len[i] = (int)strlen(ll); }   // simulator: the same row must be drawn the same selected or not
 #endif
-      dt_text(x, y + (row_h - lf->height) / 2, lf, sel ? T->accent_text : T->text, DT_LEFT, ll);
+      if (it->sub) {                                   // what it is, and under it what it answers
+        int ty = y + (row_h - DT_ROW2_H) / 2;
+        dt_text(x, ty, lf, sel ? T->accent_text : T->text, DT_LEFT, ll);
+        dt_text(x, ty + dt_font_big.height - 2, &dt_font_body, !it->value && it->value_warn == 9 ? T->bad : T->para, DT_LEFT, it->sub);   // no value and 9: an error about this row
+      } else
+        dt_text(x, y + (row_h - lf->height) / 2, lf, sel ? T->accent_text : T->text, DT_LEFT, ll);
     }
 #else
     dt_text(x, y + (row_h - dt_font_big.height) / 2, &dt_font_big, sel ? T->accent_text : T->text, DT_LEFT, it->label);
@@ -654,7 +674,7 @@ static void build_list(const dt_model_t *m, int row_h) {
       }
 #endif
 #ifdef DT_LITEVNA
-      dt_text(r, y + (row_h - vf->height) / 2, vf, vc, DT_RIGHT, it->value);
+      dt_text(r, it->sub ? y + (row_h - DT_ROW2_H) / 2 + 6 : y + (row_h - vf->height) / 2, vf, vc, DT_RIGHT, it->value);   // beside the label
       if (it->stars) rating(r - dt_text_width(vf, it->value) - 10, y + (row_h - 9) / 2, 9, it->stars);
 #else
       dt_text(r, y + (row_h - dt_font_small.height) / 2, &dt_font_small, vc, DT_RIGHT, it->value);
@@ -721,8 +741,17 @@ static void build_owner(const dt_model_t *m) { (void)m; }
 #ifdef DT_FREQ64
 // Chart axis ends: MHz with three decimals, or GHz from 1 GHz up. Whole numbers, so 6.3 GHz does not
 // come out as 6300.001 from float rounding.
+// (LiteVNA 64: kHz with one decimal where the sweep starts below 1 MHz and ends below 2.)
+#ifdef DT_LITEVNA
+static int axis_ghz(const dt_model_t *m) { return DT_GHZ(m->f0) ? 1 : m->f0 < 1000000 && m->f1 < 2000000 ? 2 : 0; }
+#define AXIS_UNIT(g) ((g) == 2 ? "kHz" : (g) ? "GHz" : "MHz")
+static char *axis_fmt(char *p, dt_hz_t hz, int ghz) {
+  if (ghz == 2) return dt_fmt_fixed(p, hz / 1e3f, 1);
+#else
 static bool axis_ghz(const dt_model_t *m) { return DT_GHZ(m->f0); }
+#define AXIS_UNIT(g) ((g) ? "GHz" : "MHz")
 static char *axis_fmt(char *p, dt_hz_t hz, bool ghz) {
+#endif
   uint32_t u = ghz ? (uint32_t)((hz + 500000) / 1000000) : (uint32_t)((hz + 500) / 1000);   // MHz or kHz
   p = dt_fmt_uint(p, u / 1000); *p++ = '.';
   uint32_t f = u % 1000; *p++ = (char)('0' + f / 100); *p++ = (char)('0' + f / 10 % 10); *p++ = (char)('0' + f % 10); *p = 0;
@@ -1006,7 +1035,7 @@ static void build_check(const dt_model_t *m) {
   if (ok) dt_vline(graph_x(m, m->f_dip) - 1, G_Y, G_H, 2, T->strong);
 #endif
 #ifdef DT_FREQ64
-  bool ghz = axis_ghz(m);
+  int ghz = axis_ghz(m);
   axis_fmt(b1, m->f0, ghz);
   axis_fmt(b2, m->f1, ghz);
 #else
@@ -1015,7 +1044,7 @@ static void build_check(const dt_model_t *m) {
 #endif
   dt_text(G_X, G_Y + G_H + 4, &dt_font_small, T->muted, DT_LEFT, dt_strdup(b1));
 #ifdef DT_FREQ64
-  dt_text(DT_W / 2, G_Y + G_H + 4, &dt_font_small, T->muted, DT_CENTER, ghz ? "GHz" : "MHz");
+  dt_text(DT_W / 2, G_Y + G_H + 4, &dt_font_small, T->muted, DT_CENTER, AXIS_UNIT(ghz));
 #else
   dt_text(DT_W / 2, G_Y + G_H + 4, &dt_font_small, T->muted, DT_CENTER, "MHz");
 #endif
@@ -1854,14 +1883,14 @@ static void chart_frame(const dt_model_t *m) {
   dt_frame(x0, y0, w, h, 1, T->border);
   char b[16];
 #ifdef DT_FREQ64
-  bool ghz = axis_ghz(m);
+  int ghz = axis_ghz(m);
 #ifdef DT_LITEVNA
   axis_fmt(b, m->f0, ghz); dt_text(x0, y0 + h + 4, &dt_font_body, T->muted, DT_LEFT, dt_strdup(b));
-  dt_text(DT_W / 2, y0 + h + 4, &dt_font_body, T->muted, DT_CENTER, ghz ? "GHz" : "MHz");
+  dt_text(DT_W / 2, y0 + h + 4, &dt_font_body, T->muted, DT_CENTER, AXIS_UNIT(ghz));
   axis_fmt(b, m->f1, ghz); dt_text(x0 + w, y0 + h + 4, &dt_font_body, T->muted, DT_RIGHT, dt_strdup(b));
 #else
   axis_fmt(b, m->f0, ghz); dt_text(x0, y0 + h + 4, &dt_font_small, T->muted, DT_LEFT, dt_strdup(b));
-  dt_text(DT_W / 2, y0 + h + 4, &dt_font_small, T->muted, DT_CENTER, ghz ? "GHz" : "MHz");
+  dt_text(DT_W / 2, y0 + h + 4, &dt_font_small, T->muted, DT_CENTER, AXIS_UNIT(ghz));
   axis_fmt(b, m->f1, ghz); dt_text(x0 + w, y0 + h + 4, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(b));
 #endif
 #else
@@ -2553,7 +2582,7 @@ static void build_cable(const dt_model_t *m) {
 #ifdef DT_DEEPVNA
       m->cab_nocal == 2 ? "RF ERROR: measure again." :
 #endif
-      m->cab_nocal ? "Calibrate first: Calibrate > HF all bands." :
+      m->cab_nocal ? "Calibrate first: Calibrate > HF." :
       (m->cab_flags & 0x04) ? "The far end is loaded: disconnect the antenna or load and measure again." :
       alias ? "Too long for this sweep. Check very long runs in sections." :
       !m->cab_flags ? "Cable on PORT 1, far end open. Pick COAX, then press MEASURE." :
@@ -2564,7 +2593,7 @@ static void build_cable(const dt_model_t *m) {
       m->cab_nocal == 2 ? "RF ERROR: measurement failed. Try again." :
 #endif
 #ifdef DT_LITEVNA
-      m->cab_nocal ? "No calibration yet. Press CAL: calibrate HF all bands (and VHF/UHF for short cables and 146 MHz loss). BACK then returns here." :
+      m->cab_nocal ? "No calibration yet. Press CAL: calibrate HF (and VHF/UHF for short cables and 146 MHz loss). BACK then returns here." :
 #else
       m->cab_nocal ? "Needs a calibration first: Calibrate > HF all bands (and VHF/UHF for short cables and 146 MHz loss)." :
 #endif
@@ -2986,12 +3015,12 @@ static void build_part(const dt_model_t *m) {
     y += 14;
     const char *why = "";
     char *p = part_why;
-    if (m->part_state == 1) why = "No calibration yet. Press CAL: HF all bands (and VHF/UHF for small parts). BACK then returns here.";
+    if (m->part_state == 1) why = "No calibration yet. Press CAL: HF (and VHF/UHF for small parts). BACK then returns here.";
     else if (m->part_state == 5) { p = cat(part_why, "At "); p = dt_fmt_freq(p, m->part_flo); cat(p, m->part_cap ? ", the lowest frequency calibrated, it has less than 5 ohm of reactance: too little to tell from the calibration's error." : ", the lowest frequency calibrated, it already has over 800 ohm: too much to read, or it is too near its own resonance."); why = part_why; }
     else if (m->part_state == 6) { p = cat(part_why, "At "); p = dt_fmt_freq(p, m->part_fhi); cat(p, m->part_cap ? ", the highest frequency calibrated, it still has over 800 ohm: no part, or one too small to read." : ", the highest frequency calibrated, it has less than 5 ohm."); why = part_why; }
     else if (m->part_state == 4) why = "Under 1.5 ohm all over the calibrated range: a short, a very small coil, or a very large capacitor. They look alike here.";
     y += wrap(18, y, DT_W - 36, &dt_font_body, T->para, dt_strdup(why), 18) + 8;
-    if (m->part_state >= 4 && m->part_more) wrap(18, y, DT_W - 36, &dt_font_body, T->muted, "A VHF/UHF calibration reads smaller parts, and a HF all bands one larger ones.", 18);
+    if (m->part_state >= 4 && m->part_more) wrap(18, y, DT_W - 36, &dt_font_body, T->muted, "A VHF/UHF calibration reads smaller parts, and an HF one larger ones.", 18);
   }
   soft_keys(m);
 }
