@@ -158,7 +158,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu
                                   // 4" V2_2, which builds the 2.0 features (NANOVNA_V2/Makefile DT_FEATURES)
 #endif
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
-#define DT_LITEVNA_VERSION "max55"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
+#define DT_LITEVNA_VERSION "max56"  // DipMax's own version (the same number is in LITEVNA64/compile.sh)
 #if defined(DT_FV2)
 #if defined(DT_DEEPVNA)           // DeepVNA 101: its own version number (the same number is in NANOVNA_F_V2/Makefile)
 #undef DT_FV2_VERSION
@@ -445,7 +445,7 @@ static struct {
   freq_t tune_f;
   uint8_t tune_step, tune_have;
 #ifdef DT_LITEVNA
-  uint8_t fit_grp;                     // Scan Bands: 0 all bands and the services, else the band group (dt_groups index + 1)
+  uint8_t fit_grp;                     // Scan Bands: 0 all bands and the services, DT_FIT_FAV the Favourites, else the band group (dt_groups index + 1)
   uint8_t sets_cal;                    // Saved calibrations was opened from Calibrate (1): BACK returns there, not to Settings
   uint8_t cal_ret;                     // a screen with no calibration sent us to Calibrate: this view (bit 7: Cable Check for the port extension) is where it leads back when done
 #endif
@@ -706,7 +706,7 @@ static void dt_go(uint8_t view, uint8_t sel) {
   U.conn = 0;
 #endif
 #ifdef DT_SCAN_GROUPS
-  if (view != V_GROUPS) U.scan_pick = 0;
+  if (view != V_GROUPS && view != V_HELP) U.scan_pick = 0;   // its help comes back to it
 #endif
 #ifdef DT_BAND_PICK
   if (view != V_GROUPS && view != V_BANDS) U.band_pick = 0;
@@ -1273,6 +1273,23 @@ static int dt_gband(int g, int i) { for (int j = 0; j < dt_groups[g].count; j++)
 static int dt_gindex(int g, int b) { int n = 0; for (int j = 0; j < dt_groups[g].count; j++) { int x = dt_groups[g].list[j]; if (dt_band_hidden(x)) continue; if (x == b) return n; n++; } return -1; }
 static int dt_group_of(int b) { for (int g = 0; g < DT_GROUPS; g++) if (dt_gindex(g, b) >= 0) return g; return -1; }
 static const char *dt_group_sub(int g) { return dt_itu == DT_ITU_R1 ? dt_groups[g].s1 : dt_itu == DT_ITU_R2 ? dt_groups[g].s2 : dt_groups[g].s3; }
+// Scan Bands: what it can sweep. Group 0 every band, DT_FIT_FAV the Favourites, else dt_groups index + 1
+#define DT_FIT_FAV (DT_GROUPS + 1)
+static uint8_t dt_fit_cal[DT_GROUPS + 2];           // the choice before the scan: calibrated bands of each row, counted when it opens
+// The scan of every band leaves out the RC / FPV list: the same frequencies as LoRa and WLAN again
+static bool dt_fit_has(int b) { return !dt_band_hidden(b) && (b < DT_BAND_RC_FIRST || b >= DT_BAND_NEW_FIRST); }
+static int dt_fit_count(uint8_t g) {
+  if (g) return g == DT_FIT_FAV ? dt_pf_nfav() : dt_gcount(g - 1);
+  int n = 0;
+  for (int b = 0; b < DT_BAND_COUNT; b++) n += dt_fit_has(b);
+  return n;
+}
+static int dt_fit_rows(void) { return 1 + (dt_pf_nfav() ? 1 : 0) + DT_GROUPS; }
+static uint8_t dt_fit_row_grp(int row) {            // the rows: All bands, the Favourites if there are any, the lists
+  if (row <= 0) return 0;
+  if (dt_pf_nfav()) { if (row == 1) return DT_FIT_FAV; row--; }
+  return (uint8_t)(row <= DT_GROUPS ? row : DT_GROUPS);
+}
 // The list BANDS opens on: the one with the band in use, else the Favourites, else HF
 static int dt_group_row(void) {
   int g = dt_group_of(dt_band), fav = dt_pf_nfav() ? 1 : 0;
@@ -1453,6 +1470,7 @@ static const char *dt_help_text(uint8_t view) {
                           "Find Cable Fault shows at what distance a cable is open, shorted, kinked or badly joined.\n"
                           "Coax Impedance tells 50 from 75 ohm coax, and its velocity factor if you know the length.";
   case V_GROUPS: case V_BANDS:
+                   if (U.scan_pick) return dt_help_text(V_FIT);
                    return "#BANDS\nPick a list, then a band. BY FREQ shows every band in one list, the lowest first; LISTS goes back. Some frequencies are there twice under two names: 2.4 GHz is in WLAN / Wi-Fi and in RC / FPV.\n"
                           "#YOUR OWN\nFAV on a band puts it in Favourites, the first list. Custom range takes any start and end you type, from 50 kHz to 6.3 GHz.\n"
                           "#FPV\nOn FPV 5.8 GHz, CHANNELS in Antenna Check shows which of the 40 video channels suit the antenna.\n"
@@ -1537,8 +1555,8 @@ static const char *dt_help_text(uint8_t view) {
                           "#THEN TRIM\nCut a little long. CHECK opens Antenna Check on this frequency: SHORTEN or LENGTHEN tells which way to trim. The lengths are for the wire only, not the feed line.";
   case V_RES:      return "#RESONANCE LIST\nSweeps every calibrated band and lists every frequency where the antenna is resonant, with its resistance and SWR. Tap a row to open Antenna Check there.\n"
                           "#READ IT RIGHT\nResonant means the reactance is zero. A low resistance near 50 ohm is a good match; a high one is a harmonic or a trap.";
-  case V_FIT:      return "#SCAN BANDS\nSweeps every calibrated band once and rates it, best first: GREAT up to SWR 1.5, GOOD up to 2, FAIR up to 3, POOR above. Tap a row to open Antenna Check there. GROUP scans one group only.\n"
-                          "#SERVICES\nThe services of your country come first. A wide one such as HaLow is rated by its worst SWR over the whole range.\n"
+  case V_FIT:      return "#SCAN BANDS\nPick what to scan. Each calibrated band is swept once and rated: GREAT up to SWR 1.5, GOOD up to 2, FAIR up to 3, POOR above. Tap a row for Antenna Check there. GROUP picks other bands.\n"
+                          "#ALL BANDS\nThe services of your country come first, then the best bands. A wide one such as HaLow is rated by its worst SWR over the whole range.\n"
                           "#READ IT RIGHT\nA good SWR only means the antenna matches the radio, not that it radiates well. Bands without a calibration are not rated.";
   case V_SVC:      return "#RADIO SERVICES\nLoRa, smart home, voice radio, broadcast, mobile and WLAN for the country chosen in Settings. Tap one: Antenna Check opens for it, under its name, over its whole range.\n"
                           "#WHAT IS LISTED\nOnly what was checked at a source, such as the LoRaWAN Regional Parameters, Meshtastic or the national band plans. Nothing is guessed.";
@@ -2301,6 +2319,22 @@ static void dt_build_model(void) {
     static char fav[14], span[32];
     int n = 0, nf = dt_pf_nfav();
     M.screen = DT_SCR_LIST; M.title = "BANDS";
+    if (U.scan_pick) {                             // before a scan: what to sweep, and how much of it is calibrated
+      M.title = "SCAN: WHICH BANDS?";
+      for (int i = 0; i < dt_fit_rows(); i++, n++) {
+        uint8_t g = dt_fit_row_grp(i), c = dt_fit_cal[i], all = (uint8_t)dt_fit_count(g);
+        dt_item_t *it = &M.items[i];
+        it->label = !g ? "All bands" : g == DT_FIT_FAV ? "Favourites" : dt_groups[g - 1].name;
+        it->sub = !g ? "And the radio services of your country" : g == DT_FIT_FAV ? "The bands you marked with FAV" : dt_group_sub(g - 1);
+        char *q = dt_rowtxt.r32[i];
+        if (!c) strcpy(q, "NO CAL");
+        else { q = dt_fmt_uint(q, c); if (c < all) q = dt_fmt_uint(dt_cat(q, " of "), all); dt_cat(q, c < all ? " CAL" : all == 1 ? " band" : " bands"); }
+        it->value = dt_rowtxt.r32[i]; it->value_good = c == all; it->value_warn = c < all;
+      }
+      M.n_items = (uint8_t)n;
+      dt_set_keys(U.scan_pick == 2 ? "BACK" : "MENU", "UP", "DOWN", "SCAN");
+      break;
+    }
     if (nf) {
       dt_cat(dt_fmt_uint(fav, (uint32_t)nf), nf == 1 ? " band" : " bands");
       M.items[n].label = "Favourites"; M.items[n].sub = "The bands you marked with FAV"; M.items[n++].value = fav;
@@ -3149,7 +3183,7 @@ static void dt_build_model(void) {
     M.screen = DT_SCR_LIST;
     if (U.multi_busy) {                                      // on every page: how far the scan is
       char *q = gt; strcpy(q, "SCANNING "); q += strlen(q); q = dt_fmt_uint(q, U.fit_done); *q++ = '/'; dt_fmt_uint(q, U.fit_all);
-    } else { strcpy(gt, "SCAN: "); strcpy(gt + strlen(gt), U.fit_grp ? dt_groups[U.fit_grp - 1].name : "ALL"); }   // always says what is scanned
+    } else { strcpy(gt, "SCAN: "); strcpy(gt + strlen(gt), !U.fit_grp ? "ALL" : U.fit_grp == DT_FIT_FAV ? "FAVOURITES" : dt_groups[U.fit_grp - 1].name); }   // always says what is scanned
     M.title = gt;
     int total = U.fit_n + (U.fit_nocal ? 1 : 0), top = U.fit_top;
     if (U.sel < top) top = U.sel;
@@ -3184,7 +3218,7 @@ static void dt_build_model(void) {
       strcpy(pg, "Done: "); char *q = dt_fmt_uint(pg + strlen(pg), top + 1); *q++ = '-'; q = dt_fmt_uint(q, top + n); strcpy(q, " of "); q += strlen(q); q = dt_fmt_uint(q, total);
       strcpy(q, ". PAGE or the jog shows more."); M.note = pg;
     }
-    else M.note = U.fit_n ? "A good SWR means matched, not that it radiates well. GROUP: HF, VHF/UHF, LoRa or other." : "No calibrated band yet: calibrate first.";
+    else M.note = U.fit_n ? "A good SWR means matched, not that it radiates well. GROUP: pick other bands." : "No calibrated band yet: calibrate first.";
     M.note_tight = 1;
     dt_set_keys("MENU", "SCAN", "GROUP", total > DT_FIT_WIN ? "PAGE" : "OPEN");
     if (total > DT_FIT_WIN) M.keys[4] = "OPEN";
@@ -4365,15 +4399,11 @@ static bool dt_band_hidden(int b) {
   if (b == 18 || b == 32) return dt_itu == DT_ITU_R1;
   return dt_itu != DT_ITU_R2 && (b == 12 || b == 14 || b == 20 || b == 22 || b == 24);
 }
-// The scan of every band leaves out the RC / FPV list: the same frequencies as LoRa and WLAN again
-static bool dt_fit_has(int b) { return !dt_band_hidden(b) && (b < DT_BAND_RC_FIRST || b >= DT_BAND_NEW_FIRST); }
 static void dt_fit_scan(void) {
   int loaded = -1, ns = U.fit_grp ? 0 : dt_svcg_n(0);        // one group: its bands only, in the order of the list
   if (ns > 8) ns = 8;
   U.fit_n = 0; U.fit_nocal = 0; U.fit_top = 0; U.fit_done = 0;
-  { int c = ns;
-    if (U.fit_grp) c += dt_gcount(U.fit_grp - 1); else for (int b = 0; b < DT_BAND_COUNT; b++) c += dt_fit_has(b);
-    U.fit_all = (uint8_t)c; }
+  U.fit_all = (uint8_t)(ns + dt_fit_count(U.fit_grp));
   U.multi_busy = 1;
   DT_SCAN_BEGIN();
   for (int i = 0; i < ns; i++) {                            // the services of group 0 first: each on its own, at its frequency or over its range
@@ -4395,10 +4425,10 @@ static void dt_fit_scan(void) {
     }
     U.fit_s[at] = !(w == w) || w > 99.0f ? 9900 : (uint16_t)(w * 100.0f + 0.5f);
   }
-  int all = U.fit_grp ? dt_gcount(U.fit_grp - 1) : DT_BAND_COUNT;
+  int all = U.fit_grp ? dt_fit_count(U.fit_grp) : DT_BAND_COUNT;
   for (int k = 0; k < all; k++) {
     if (DT_SCAN_STOPPED()) break;
-    int b = U.fit_grp ? dt_gband(U.fit_grp - 1, k) : k;
+    int b = !U.fit_grp ? k : U.fit_grp == DT_FIT_FAV ? dt_pf.fav[k] : dt_gband(U.fit_grp - 1, k);
     if (!U.fit_grp && !dt_fit_has(b)) continue;
     U.fit_done++;
     int slot = dt_band_cal_slot(b);
@@ -4502,6 +4532,21 @@ static void dt_res_scan(void) {
 }
 static void dt_res_open(void) { U.res_n = 0; U.res_nocal = 0; dt_go(V_RES, 0); dt_res_scan(); }
 static void dt_fit_open(void) { U.fit_n = 0; U.fit_nocal = 0; U.fit_top = 0; dt_go(V_FIT, 0); dt_fit_scan(); }
+// Scan Bands asks first what to sweep, on the choice made last (from = 1 the menu, 2 the results)
+static void dt_fit_pick(uint8_t from) {
+  int at = 0;
+  for (int i = 0; i < dt_fit_rows(); i++) {
+    uint8_t g = dt_fit_row_grp(i), c = 0;
+    if (g == U.fit_grp) at = i;
+    for (int k = 0, n = g ? dt_fit_count(g) : DT_BAND_COUNT; k < n; k++) {
+      int b = !g ? k : g == DT_FIT_FAV ? dt_pf.fav[k] : dt_gband(g - 1, k);
+      if ((g || dt_fit_has(b)) && dt_band_cal_slot(b) >= 0) c++;
+    }
+    dt_fit_cal[i] = c;
+  }
+  dt_go(V_GROUPS, (uint8_t)at);
+  U.scan_pick = from;
+}
 #ifdef DT_LITEVNA
 // A screen with no calibration to measure with: on to Calibrate with the range that fits (DT_CAL_HF, DT_CAL_VU),
 // and when the steps are done, BACK is this screen again
@@ -4890,7 +4935,7 @@ static int dt_list_len(void) {
 #endif
 #ifdef DT_CUSTOM_RANGE
 #ifdef DT_SCAN_GROUPS
-    case V_GROUPS:    return DT_GROUPS + (U.scan_pick || U.band_pick ? 0 : 1) + (!U.scan_pick && dt_pf_nfav() ? 1 : 0);   // and Custom range, not for a scan nor a band pick; and the Favourites
+    case V_GROUPS:    return DT_GROUPS + (U.scan_pick || U.band_pick ? 0 : 1) + (U.scan_pick ? 1 : 0) + (dt_pf_nfav() ? 1 : 0);   // and Custom range, not for a scan nor a band pick; All bands for a scan; and the Favourites
 #else
     case V_GROUPS:    return DT_GROUPS + 1;        // and Custom range
 #endif
@@ -5074,7 +5119,12 @@ static void dt_back(void) {
 #ifdef DT_BAND_PICK
       if (U.band_pick) { dt_pick_return(); break; }
 #endif
-      if (U.scan_pick == 2) dt_go(V_MULTI, 0);
+      if (U.scan_pick == 2)
+#ifdef DT_LITEVNA
+        dt_go(V_FIT, 0);                           // the results are still there
+#else
+        dt_go(V_MULTI, 0);
+#endif
       else if (U.scan_pick) dt_go(V_MENU, M_MULTI);
       else dt_go(dt_band >= 0 ? V_CHECK : V_MENU, 0);
       break;
@@ -6205,7 +6255,7 @@ static void dt_select(void) {
   case V_MENU:
     switch (U.sel) {
       case M_CHECK:    dt_open_check(); break;               // with no band yet: the lists of bands
-      case M_MULTI:    dt_fit_open(); break;
+      case M_MULTI:    dt_fit_pick(1); break;               // asks first what to scan
       case M_SVC:      U.svc_g = 0; dt_go(V_SVC, 0); break;
       case M_CABLES:   dt_go(V_CABM, 0); break;
       case M_ADV:      dt_go(V_ADV, 0); break;
@@ -6324,6 +6374,7 @@ static void dt_select(void) {
     }
 #endif
 #ifdef DT_LITEVNA
+    if (U.scan_pick) { U.fit_grp = dt_fit_row_grp(U.sel); dt_fit_open(); break; }   // scan these
     if (dt_pf_nfav()) { if (U.sel == 0) { U.group = DT_FAVG; dt_go(V_BANDS, 0); break; } U.sel--; }   // the Favourites are the first row; below it the rows as they were
 #endif
 #ifdef DT_CUSTOM_RANGE
@@ -6618,7 +6669,7 @@ static void dt_key(int k) {
     if (U.multi_busy) break;
     if (k == 0) dt_back();
     if (k == 1) dt_fit_scan();
-    if (k == 2) { U.fit_grp = (uint8_t)((U.fit_grp + 1) % (DT_GROUPS + 1)); dt_fit_open(); }   // all, then each group in turn
+    if (k == 2) dt_fit_pick(2);                    // what to scan; BACK there keeps these results
     if (k == 3 && U.fit_n + (U.fit_nocal ? 1 : 0) > DT_FIT_WIN) {          // PAGE: the next rows, round to the first again
       int total = U.fit_n + (U.fit_nocal ? 1 : 0), nt = U.fit_top + DT_FIT_WIN;
       U.fit_top = (uint8_t)(nt >= total ? 0 : nt); U.sel = U.fit_top; U.dirty = true;
@@ -6957,7 +7008,7 @@ static void dt_key(int k) {
 #ifdef DT_LITEVNA
   case V_GROUPS:                                   // BACK or MENU, BY FREQ, (DOWN), SELECT
     if (k == 0) dt_back();
-    if (k == 1) dt_all_open();
+    if (k == 1) { if (U.scan_pick) dt_move(-1); else dt_all_open(); }
     if (k == 2) dt_move(1);
     if (k == 3) dt_select();
     break;

@@ -1558,8 +1558,11 @@ static int dt_sim_litevna(void) {
     dt_go(V_MENU, 0); }
   printf("L5l. Scan Bands (one list for the band scan and Which Bands Fit?), Advanced in groups, clearer cable names, Favourites first\n");
   { lv_cal(0); lv_cal(1); lv_cal(2); lv_cal(3);
-    dt_go(V_MENU, M_MULTI); dt_select(); dt_build_model();
-    expect("Scan Bands opens one list with the services and the bands", U.view == V_FIT && !U.fit_grp && !strcmp(M.title, "SCAN: ALL") && U.fit_n > 8);
+    U.fit_grp = 0; dt_go(V_MENU, M_MULTI); dt_select(); dt_build_model(); dt_render();
+    expect("Scan Bands asks first what to scan, on All bands", U.view == V_GROUPS && U.scan_pick == 1 && U.sel == 0 && !strcmp(M.title, "SCAN: WHICH BANDS?") && !strcmp(M.items[0].label, "All bands") && M.n_items == DT_GROUPS + 1);
+    expect("...and it fits", !dt_gfx_overflow()); shot("lv_scan_pick");
+    push(); dt_build_model();
+    expect("...the jog press then opens one list with the services and the bands", U.view == V_FIT && !U.fit_grp && !strcmp(M.title, "SCAN: ALL") && U.fit_n > 8);
     expect("...keys MENU, SCAN, GROUP, PAGE, OPEN (more rows than the screen holds)", U.fit_n > 9 && !strcmp(M.keys[0], "MENU") && !strcmp(M.keys[1], "SCAN") && !strcmp(M.keys[2], "GROUP") && !strcmp(M.keys[3], "PAGE") && !strcmp(M.keys[4], "OPEN"));
     { int total = U.fit_n + (U.fit_nocal ? 1 : 0), seen[64] = {0};
       expect("...the note says which rows are shown", M.note && strstr(M.note, "1-9 of ") && strstr(M.note, "PAGE"));
@@ -1571,19 +1574,37 @@ static int dt_sim_litevna(void) {
       keyl("PAGE"); dt_build_model(); dt_render(); expect("...a scrolled page fits", !dt_gfx_overflow()); shot("lv_scan_page2");
       { int rh = dt_list_rows_h(&M, DT_LIST_ROW_H); uint8_t b9 = U.fit_b[9]; tap(160, DT_STATUS_H + 2 * rh + rh / 2);   // the third row of page two is row 11
         expect("a tap on a row of page two opens that row (not the same row of page one)", U.view != V_FIT && (U.fit_b[11] & 0x80 ? 1 : (U.view == V_CHECK || U.view == V_CAL_SETUP)) && b9 == U.fit_b[9]); }
-      dt_go(V_MENU, M_MULTI); dt_select(); dt_build_model(); }
+      dt_go(V_MENU, M_MULTI); dt_select(); dt_select(); dt_build_model(); }
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_scan_all");
-    keyl("GROUP"); dt_build_model();
-    expect("GROUP: the first group only, bands in list order, no services", U.view == V_FIT && U.fit_grp == 1 && !strncmp(M.title, "SCAN: ", 6));
+    { uint8_t n0 = U.fit_n, b0 = U.fit_b[0];
+      keyl("GROUP"); dt_build_model(); expect("GROUP asks again", U.view == V_GROUPS && U.scan_pick == 2 && U.sel == 0);
+      dt_help_open(); expect("...its help is the one of Scan Bands", U.view == V_HELP && !strncmp(dt_help_text(U.help_from), "#SCAN BANDS", 11));
+      dt_back(); dt_build_model(); expect("...and goes back to the choice", U.view == V_GROUPS && U.scan_pick == 2 && !strcmp(M.title, "SCAN: WHICH BANDS?"));
+      keyl("BACK"); expect("...BACK there keeps the results", U.view == V_FIT && U.fit_n == n0 && U.fit_b[0] == b0 && !U.fit_grp); }
+    keyl("GROUP"); jog(1); dt_build_model(); push(); dt_build_model();
+    expect("a list: its bands only, bands in list order, no services", U.view == V_FIT && U.fit_grp == 1 && !strncmp(M.title, "SCAN: ", 6));
     { int ok = 1, svc = 0; for (int i = 0; i < U.fit_n; i++) { if (U.fit_b[i] & 0x80) svc++; if (i && dt_gindex(U.fit_grp - 1, U.fit_b[i]) <= dt_gindex(U.fit_grp - 1, U.fit_b[i - 1])) ok = 0; if (dt_gindex(U.fit_grp - 1, U.fit_b[i]) < 0) ok = 0; }
       expect("...every row from that group, in order", ok && !svc && U.fit_n > 0); }
     dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_scan_group");
-    for (int g = 1; g <= DT_GROUPS; g++) { keyl("GROUP"); dt_build_model(); dt_render(); expect("...every group fits, the title says which", !dt_gfx_overflow() && !strncmp(M.title, "SCAN: ", 6) && strlen(M.title) > 7); { char nm[24]; snprintf(nm, sizeof nm, "lv_scan_g%d", g); shot(nm); } expect("...and none of them is empty (RC / FPV too)", U.fit_n > 0); }
+    for (int g = 1; g <= DT_GROUPS; g++) { keyl("GROUP"); dt_build_model(); U.sel = (uint8_t)g; keyl("SCAN"); dt_build_model(); dt_render(); expect("...every group fits, the title says which", !dt_gfx_overflow() && !strncmp(M.title, "SCAN: ", 6) && strlen(M.title) > 7); { char nm[24]; snprintf(nm, sizeof nm, "lv_scan_g%d", g); shot(nm); } expect("...and none of them is empty (RC / FPV too)", U.fit_n > 0); }
     { uint8_t b0 = U.multi_busy, d0 = U.fit_done, a0 = U.fit_all; U.multi_busy = 1; U.fit_done = 12; U.fit_all = 33; dt_build_model();
       expect("while it scans, every page says how far: SCANNING 12/33", !strcmp(M.title, "SCANNING 12/33")); dt_render(); shot("lv_scan_busy");
       U.multi_busy = b0; U.fit_done = d0; U.fit_all = a0; dt_build_model();
       expect("when it is done the title names the group again and the note says Done", !strncmp(M.title, "SCAN: ", 6) && (U.fit_n + U.fit_nocal <= 9 || (M.note && !strncmp(M.note, "Done: ", 6)))); }
-    expect("GROUP goes round: all again", U.view == V_FIT && U.fit_grp == 0);
+    dt_go(V_MENU, M_MULTI); push(); expect("from the menu the choice made last is selected", U.view == V_GROUPS && U.sel == DT_GROUPS && U.fit_grp == DT_GROUPS);
+    keyl("MENU"); expect("...MENU leaves it", U.view == V_MENU && U.sel == M_MULTI && !U.scan_pick);
+    dt_go(V_GROUPS, 0); dt_build_model(); expect("...and BANDS is the normal list again", !strcmp(M.title, "BANDS") && !strcmp(M.keys[1], "BY FREQ"));
+    dt_fav_toggle(3); dt_fav_toggle(11);
+    dt_go(V_MENU, M_MULTI); push(); dt_build_model(); dt_render();
+    expect("with Favourites: eleven rows, the last choice still selected", M.n_items == DT_GROUPS + 2 && !strcmp(M.items[1].label, "Favourites") && !strcmp(M.items[1].value, "2 bands") && dt_fit_row_grp(U.sel) == DT_GROUPS && !dt_gfx_overflow()); shot("lv_scan_pick_fav");
+    { int rh = dt_list_rows_h(&M, DT_LIST_ROW_H); tap(160, DT_STATUS_H + rh + rh / 2); dt_build_model(); }
+    expect("a tap on Favourites scans just those", U.view == V_FIT && U.fit_grp == DT_FIT_FAV && !strcmp(M.title, "SCAN: FAVOURITES") && U.fit_n == 2 && U.fit_all == 2 && U.fit_b[0] == 3 && U.fit_b[1] == 11);
+    dt_render(); expect("...fits", !dt_gfx_overflow()); shot("lv_scan_fav");
+    dt_fav_toggle(3); dt_fav_toggle(11); keyl("SCAN"); expect("...with the Favourites gone it scans nothing and stays safe", U.view == V_FIT && U.fit_n == 0);
+    keyl("GROUP"); expect("...and GROUP starts at All bands", U.view == V_GROUPS && U.sel == 0); U.fit_grp = 0;
+    for (int c = 0; c < DT_CTRY_N; c++) { dt_go(V_SETTINGS, S_ITU); dt_select(); dt_go(V_MENU, M_MULTI); dt_select(); int ok = 1;
+      for (int i = 0; i < dt_list_len(); i++) { U.sel = (uint8_t)i; dt_build_model(); dt_render(); ok &= !dt_gfx_overflow() && dt_fit_count(dt_fit_row_grp(i)) > 0; }
+      expect("...in every country every row has bands and fits", ok); }
     dt_go(V_ADV, 0); dt_build_model();
     expect("More Tools: for antennas, for parts", M.sect_n == 2 && M.sect_at[1] == A_PART && !strcmp(M.title, "MORE TOOLS") && !strcmp(M.items[A_TUNE].label, "Tune Mode") && !strcmp(M.items[A_RES].label, "Resonance List")
            && !strcmp(M.items[A_ANT].label, "Antenna Calculator") && !strcmp(M.items[A_SAVED].label, "Saved Results") && !strcmp(M.items[A_LOSS].label, "Loss / Gain"));
@@ -1876,7 +1897,7 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max55"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max56"));
   { int me = 0, dude = 0; const char *s; int bx, by, bw, bh;
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }
