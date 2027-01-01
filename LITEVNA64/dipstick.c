@@ -100,7 +100,7 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 
 // Bands, modes and results: as in nanovna.h
 typedef struct { freq_t lo, hi; const char *name; } dt_band_t;
-#define DT_BAND_COUNT     44   // with ADS-B 978 and 1090, then 13cm, 9cm, 6cm and 5.8 GHz WLAN, the RC / FPV group, then LF / MF, 4m and two WLAN bands
+#define DT_BAND_COUNT     47   // with ADS-B 978 and 1090, then 13cm, 9cm, 6cm and 5.8 GHz WLAN, the RC / FPV group, then LF / MF, 4m and two WLAN bands
 // DipStick 2.0 (compile.sh, FEATURES): "Custom range" is a band whose edges the user types
 #define DT_BAND_CUSTOM    DT_BAND_COUNT
 #define DT_BAND_TEMP      (DT_BAND_COUNT + 1)   // a radio service or a typed frequency: a name and a range for now, never stored

@@ -104,7 +104,7 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 
 typedef struct { freq_t lo, hi; const char *name; } dt_band_t;
 #ifdef DT_LITEVNA
-#define DT_BAND_COUNT     44   // as LITEVNA64/dipstick.c: with 13cm, 9cm, 6cm and 5.8 GHz WLAN, the RC / FPV group, then LF / MF, 4m and two WLAN bands
+#define DT_BAND_COUNT     47   // as LITEVNA64/dipstick.c: with 13cm, 9cm, 6cm and 5.8 GHz WLAN, the RC / FPV group, then LF / MF, 4m and two WLAN bands
 #define DT_BAND_MW_FIRST  26
 #define DT_BAND_RC_FIRST  30
 #define DT_BAND_NEW_FIRST 37
@@ -988,8 +988,8 @@ static int dt_sim_litevna(void) {
   expect("1-3 GHz goes to slot 3", slot_used[3] && slots[3]._cal_frequency0 == 1000000000ULL && slots[3]._cal_frequency1 == 3000000000ULL);
   expect("the two GHz ranges do not overwrite each other", slots[4]._cal_frequency0 == 3000000000ULL);
 
-  printf("L3. 44 bands: the microwave ones keep their edges above 4.29 GHz\n");
-  expect("44 bands, the older ones under their old numbers", DT_BAND_COUNT == 44 && !strcmp(dt_bands[26].name, "13cm") && !strcmp(dt_bands[29].name, "WLAN 5.8 GHz"));
+  printf("L3. 47 bands: the microwave ones keep their edges above 4.29 GHz\n");
+  expect("47 bands, the older ones under their old numbers", DT_BAND_COUNT == 47 && !strcmp(dt_bands[26].name, "13cm") && !strcmp(dt_bands[29].name, "WLAN 5.8 GHz"));
   expect("ADS-B 1090 is still band 25", !strcmp(dt_bands[25].name, "ADS-B 1090"));
   snprintf(b, sizeof b, "6cm: %llu to %llu Hz, not cut to 32 bits", (unsigned long long)dt_band_lo(28), (unsigned long long)dt_band_hi(28));
   expect(b, dt_band_lo(28) == 5650000000ULL && dt_band_hi(28) == 5850000000ULL);
@@ -1243,7 +1243,7 @@ static int dt_sim_litevna(void) {
         if (!strcmp(v->name, "DECT") && v->lo == 1880000 && v->hi == 1900000) dc = 1; }
       expect("Europe has Freenet, LTE 800, GPS L1, radiosonde, ADS-B and DECT as read at the sources", f && l8 && gp && so && ad && dc); }
     dt_select(); dt_build_model();
-    expect("a group lists its services", U.svc_g == 1 && M.n_items == 7 && !strcmp(M.items[0].label, "LoRaWAN EU868") && !strcmp(M.items[0].value, "868.300 MHz"));
+    expect("a group lists its services", U.svc_g == 1 && M.n_items == 7 && !strcmp(M.items[0].label, "LoRa APRS EU") && !strcmp(M.items[lv_row("LoRaWAN EU868")].value, "868.300 MHz"));
     U.svc_g = 4; dt_go(V_SVC, 0); dt_build_model(); dt_render(); expect("Broadcast, ships (Europe) fits the screen", !dt_gfx_overflow() && M.n_items == 8); shot("lv_services_broadcast");
     U.svc_g = 5; dt_go(V_SVC, 0); dt_build_model(); dt_render(); expect("Mobile and WLAN (Europe) fits the screen", !dt_gfx_overflow()); shot("lv_services_mobile");
     { char f1[24], f2[24], f3[24], f4[24]; dt_fmt_freq(f1, 1090000000U); dt_fmt_freq(f2, 1296000000U); dt_fmt_freq(f3, 2441750000ULL); dt_fmt_freq(f4, 5800000000ULL);
@@ -1258,7 +1258,7 @@ static int dt_sim_litevna(void) {
     for (int g = 0; g < DT_SVC_GROUPS; g++) { U.svc_g = (uint8_t)(g + 1); dt_go(V_SVC, 0); dt_build_model(); dt_render(); expect("every group fits", !dt_gfx_overflow() && M.n_items == dt_svcg_n(g)); }
     U.svc_g = 1; dt_go(V_SVC, 0); keyl("BACK"); dt_build_model();
     expect("BACK from a group goes to the groups", U.view == V_SVC && U.svc_g == 0 && U.sel == 0);
-    U.svc_g = 1; dt_go(V_SVC, 0); dt_svc_go(1); dt_build_model();
+    U.svc_g = 1; dt_go(V_SVC, 0); dt_svc_go(lv_row("Meshtastic EU 868")); dt_build_model();
     expect("Meshtastic EU 868 opens under its own name, on 869.525", (U.view == V_CHECK || U.view == V_CAL_SETUP || U.view == V_CAL_STEP) && dt_band == DT_BAND_TEMP && dt_target_freq == 869525000 && !strncmp(dt_bname(dt_band), "Meshtastic", 10));
     lv_cal(3);                                            // LoRa / 33cm
     dt_open_band(DT_BAND_LORA_FIRST + 1);
@@ -1798,6 +1798,50 @@ static int dt_sim_litevna(void) {
     snprintf(b, sizeof b, "Cable Fault sweeps up to %.0f MHz as before, not to 870", frequency1 / 1e6); expect(b, U.view == V_CHART && frequency1 <= 475000000ULL);
     dt_open_band(3); dt_go(V_MENU, 0);
   }
+  printf("L5s. New in max55: every band by frequency, CHANNELS, services by frequency\n");
+  {
+    dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();
+    attached = PART_ANTENNA; dt_open_band(3); loop_once();
+    dt_go(V_GROUPS, 0); dt_build_model(); dt_render(); expect("BANDS has BY FREQ", M.keys[1] && !strcmp(M.keys[1], "BY FREQ") && !dt_gfx_overflow());
+    for (int f = 0; f < 3; f++) dt_fav_toggle(f);
+    dt_go(V_GROUPS, 0); dt_build_model(); dt_render(); expect("...and fits with the Favourites: eleven rows", M.n_items == DT_GROUPS + 2 && !dt_gfx_overflow()); shot("lv_groups_11");
+    for (int f = 0; f < 3; f++) dt_fav_toggle(f);
+    keyl("BY FREQ"); dt_build_model(); dt_render();
+    expect("it opens on the band in use", U.view == V_BANDS && U.group == DT_ALLG && dt_all[U.sel] == 3 && !strcmp(M.items[M.sel].label, "40m") && !dt_gfx_overflow()); shot("lv_by_freq");
+    for (int c = 0; c < DT_CTRY_N; c++) {
+      dt_go(V_SETTINGS, S_ITU); dt_select(); dt_all_open(); int n = 0, ok = 1, in = 1;
+      for (int b = 0; b < DT_BAND_COUNT; b++) { int k = 0; for (int i = 0; i < dt_all_n; i++) k += dt_all[i] == b; n += !dt_band_hidden(b); if (k != !dt_band_hidden(b)) ok = 0; if (!dt_band_hidden(b) && dt_group_of(b) < 0) in = 0; }
+      for (int i = 1; i < dt_all_n; i++) if (dt_band_lo(dt_all[i]) < dt_band_lo(dt_all[i - 1])) ok = 0;
+      snprintf(b, sizeof b, "%s: %d bands, each once, the lowest first, and each in a list too", dt_ctry[dt_country()].name, n); expect(b, ok && in && n == dt_all_n);
+      U.sel = U.all_top = 0; int seen = 0, fit = 1;
+      for (int p = 0; p < 6; p++) { dt_build_model(); dt_render(); fit &= !dt_gfx_overflow() && M.n_items == DT_ALL_WIN; if (U.all_top + M.n_items > seen) seen = U.all_top + M.n_items; keyl("PAGE"); }
+      expect("...PAGE reaches every row, and every page fits", fit && seen == dt_all_n);
+      int bad = 0; for (int g = 0; g < DT_SVC_GROUPS; g++) for (int k = 1; k < dt_svcg_n(g); k++) if (dt_svcg_at(g, k)->khz < dt_svcg_at(g, k - 1)->khz) bad++;
+      expect("...Radio Services by frequency", !bad && !dt_svcg_at(-1, dt_svcg_n(-1))); }
+    dt_go(V_SETTINGS, S_ITU); while (dt_country() != 0) dt_select();
+    expect("Europe keeps WLAN 5.8 GHz, 13cm starts at 2320 MHz, and PMR446, Freenet and the weather satellites are bands", !dt_band_hidden(29) && dt_band_lo(26) == 2320000000ULL && dt_group_of(44) == dt_group_of(45) && dt_group_of(46) == dt_group_of(19));
+    dt_all_open(); U.sel = U.all_top = 0; for (int i = 0; i < DT_ALL_WIN; i++) jog(1);
+    dt_build_model(); expect("the jog scrolls past the last row", U.sel == DT_ALL_WIN && U.all_top == 1 && M.sel == DT_ALL_WIN - 1);
+    { int rh = dt_list_rows_h(&M, DT_LIST_ROW_H), want = dt_all[U.all_top + 2]; tap(160, DT_STATUS_H + rh * 2 + rh / 2); expect("a tap opens the row it is on, also scrolled", dt_band == want && U.view != V_BANDS); }
+    dt_open_band(3); loop_once(); keyl("BAND"); expect("BAND opens the view used last", U.view == V_BANDS && U.group == DT_ALLG);
+    keyl("FAV"); dt_build_model(); expect("FAV works here", dt_fav_has(3) && strstr(M.items[M.sel].value, "FAV") && !strcmp(M.keys[2], "UNFAV")); dt_render(); expect("...and fits", !dt_gfx_overflow()); keyl("UNFAV");
+    for (int f = 10; f < 18; f++) dt_fav_toggle(f);
+    keyl("FAV"); dt_build_model(); dt_render(); expect("...the ninth says the list is full", !dt_fav_has(3) && strstr(M.items[M.sel].sub, "Full") && !dt_gfx_overflow());
+    while (dt_pf_nfav()) dt_fav_toggle(dt_pf.fav[0]);
+    keyl("BACK"); expect("BACK is Antenna Check", U.view == V_CHECK);
+    dt_s21_open(V_FILTER); loop_once(); U.s21_need = 0; dt_go(V_FILTER, 0); dt_pick_start(); expect("BAND on Filter Check: by frequency too", U.view == V_BANDS && U.group == DT_ALLG && U.band_pick == V_FILTER + 1);
+    keyl("BACK"); expect("...BACK is Filter Check", U.view == V_FILTER && !U.band_pick);
+    dt_pick_start(); U.sel = 8; { int want = dt_all[8]; dt_select(); expect("...and a band picked there goes to Filter Check", U.view == V_FILTER && dt_band == want); }
+    dt_open_band(3); loop_once(); keyl("BAND"); keyl("LISTS"); expect("LISTS goes back to the lists, on the one of this band", U.view == V_GROUPS && !U.by_freq && U.sel == DT_GRP_HF);
+    dt_bands_open(); expect("...and that is kept", U.view == V_GROUPS);
+    n_res = 1; res[0] = (typeof(res[0])){5.762e9, 40, 6};
+    for (int f = DT_BAND_FPV58; f <= DT_BAND_FPV58 + 1; f++) {
+      dt_open_band(f); loop_once(); loop_once(); dt_build_model(); dt_render(); expect("FPV 5.8 GHz: CHANNELS on Antenna Check, and it fits", M.keys[3] && !strcmp(M.keys[3], "CHANNELS") && !dt_gfx_overflow()); if (f == DT_BAND_FPV58) shot("lv_fpv_key");
+      keyl("CHANNELS"); expect("...opens the channel table", U.view == V_CHAN); keyl("BACK"); expect("...BACK is Antenna Check", U.view == V_CHECK);
+      keyl("HOLD"); dt_build_model(); dt_render(); expect("...also held it fits", !dt_gfx_overflow()); keyl("RESUME"); }
+    dt_open_band(3); loop_once(); dt_build_model(); expect("other bands have no such key", !M.keys[3] || strcmp(M.keys[3], "CHANNELS"));
+    dt_go(V_MENU, 0);
+  }
   printf("L6. Settings: a dimmable backlight, no SD card, no generator chip\n");
   dt_go(V_SETTINGS, 0); U.set_g = 0; dt_build_model(); dt_render(); shot("lv_settings");
   expect("Settings opens on four groups", M.n_items == 4 && !strcmp(M.items[0].label, "Display and controls") && !strcmp(M.items[3].label, "Device"));
@@ -1832,7 +1876,7 @@ static int dt_sim_litevna(void) {
   printf("L7. About names the LiteVNA 64 port\n");
   dt_go(V_ABOUT, 0); dt_build_model(); dt_render(); shot("lv_about");
   expect("About names DipMax as unofficial, with its version", strstr(M.version, "Unofficial") && strstr(M.version, DT_LITEVNA_VERSION));
-  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max54"));
+  expect("...the same version number compile.sh builds", !strcmp(DT_LITEVNA_VERSION, "max55"));
   { int me = 0, dude = 0; const char *s; int bx, by, bw, bh;
     for (int i = 0; dt_gfx_inspect(i, &bx, &by, &bw, &bh, &s) >= 0; i++) if (s) { me |= !strcmp(s, "by Lukemaster94"); dude |= !!strstr(s, "Dude Tested and Friends"); }
     expect("About names Lukemaster94 for DipMax, and Dude Tested and Friends for DipStick", me && dude); }

@@ -325,6 +325,18 @@ static void key_geometry(const dt_model_t *m, int pos, int *x, int *w) {
   int wide = (m->key_wide_last && n > 1) ? n - 2 : -1;   // the main action takes double width
   int units = n + (wide >= 0 ? 1 : 0);
   int u = DT_W / (units ? units : 1);
+#ifdef DT_LITEVNA
+  // A label too long for an equal share (CHANNELS among five keys): every key as wide as its text, and the same room around each
+  int sum = 0, over = 0;
+  for (int i = 0; i < n; i++) { int tw = dt_text_width(&dt_font_bodyb, m->keys[i]); sum += tw; if (tw > u - 6) over = 1; }
+  if (over && wide < 0 && sum < DT_W - 8 * n) {
+    int pad = (DT_W - sum) / n;
+    *x = 0;
+    for (int i = 0; i < pos; i++) *x += dt_text_width(&dt_font_bodyb, m->keys[key_index(n, i)]) + pad;
+    *w = pos == n - 1 ? DT_W - *x : dt_text_width(&dt_font_bodyb, m->keys[key_index(n, pos)]) + pad;
+    return;
+  }
+#endif
   *x = (pos + (wide >= 0 && pos > wide ? 1 : 0)) * u;
   *w = (pos == n - 1) ? DT_W - *x : (pos == wide ? 2 * u : u);
 }
@@ -964,7 +976,9 @@ static void build_check(const dt_model_t *m) {
       dt_hz_t diff = m->f_dip > m->target ? m->f_dip - m->target : m->target - m->f_dip;
       char *p = cat(b2, "dip is "); dt_fmt_freq(p, diff);
 #ifdef DT_LITEVNA
-      dt_text(DT_W - 14, y + 3, &dt_font_body, T->muted, DT_RIGHT, dt_strdup(b2));
+      const char *far = b2;
+      if (DT_W - 14 - dt_text_width(&dt_font_body, b2) < tx + dt_text_width(&dt_font_big, line) + 8) far = p;   // no room: "32.060 MHz / above target"
+      dt_text(DT_W - 14, y + 3, &dt_font_body, T->muted, DT_RIGHT, dt_strdup(far));
       dt_text(DT_W - 14, y + 20, &dt_font_body, T->muted, DT_RIGHT, dir < 0 ? "below target" : "above target");
 #else
       dt_text(DT_W - 14, y + 7, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(b2));

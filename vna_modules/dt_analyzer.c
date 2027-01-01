@@ -85,6 +85,10 @@ const dt_band_t dt_bands[DT_BANDS_ALL] = {
   {   70000000,    70500000, "4m"},
   {2400000000U,  2483500000U, "WLAN 2.4 GHz"},
   {5150000000ULL, 5725000000ULL, "WLAN 5 GHz"},
+  // max55
+  {  446000000,   446200000, "PMR446"},
+  {  149018750,   149118750, "Freenet (DE)"},
+  {  137000000,   138000000, "Weather sats"},
 #endif
 #ifdef DT_CUSTOM_RANGE
   // The range the user typed (DT_BAND_CUSTOM). Its edges are dt_custom_lo and dt_custom_hi.
@@ -113,6 +117,7 @@ static const struct { uint8_t band, region; freq_t lo, hi; } dt_edge_ov[] = {
   {13, DT_ITU_R3, 430000000UL, 440000000UL },  // 70cm 430-440 (IARU Region 3 band plan R3-004; Australia also uses 420-450)
   {23, DT_ITU_R1,  26565000UL,  27405000UL },  // CB: Germany's 80 channels, 26.565-27.405 (the 40 channel block alone is 26.965-27.405)
 #ifdef DT_BAND_NEW_FIRST
+  {26, DT_ITU_R1, 2320000000ULL, 2450000000ULL },  // 13cm: Germany, AFuV Anlage 1
   {27, DT_ITU_R1, 3400000000ULL, 3475000000ULL },  // 9cm: 3400-3475 (IARU Region 1)
   {27, DT_ITU_R2, 3300000000ULL, 3450000000ULL },  // 9cm: the USA's 3300-3450
   {40, DT_ITU_R2,    525000UL,   1705000UL },  // medium wave in the Americas
