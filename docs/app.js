@@ -142,6 +142,8 @@
   // Version history. Another choice ends a check already made, so what gets installed is always what is marked here.
   function pick() {
     for (const r of document.getElementsByName("version")) r.checked = !own && r.value === FW.name;
+    const n = LvVersions.length - SHOWN;
+    olderName.textContent = `Older versions (${n})` + (!own && LvVersions.indexOf(FW) >= SHOWN ? `, chosen: ${FW.name}` : "");
     $("ver").textContent = own ? "" : FW.name;
     $("testNote").hidden = !!own || FW.state === "ok"; $("testName").textContent = FW.name;
     $("size").textContent = `${FW.file.split("/").pop()}, ${FW.size} bytes`;
@@ -149,14 +151,18 @@
     $("dl").href = FW.file;
     $("src").href = "https://github.com/Lukemaster94/LiteVNA64-DipMax/tree/" + FW.source;
   }
-  for (const v of LvVersions) {
-    const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const SHOWN = 3;
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const older = el("details", "older"), olderName = el("summary", "");   // the newest three show, the rest folds out
+  older.append(olderName);
+  LvVersions.forEach((v, i) => {
     const row = el("label", "ver", ""), r = Object.assign(document.createElement("input"), { type: "radio", name: "version", value: v.name });
     const body = el("span", "", ""), head = el("span", "vh", "");
     head.append(el("b", "", v.name), el("span", "tag " + v.state, v.note), el("span", "vd", v.date));
-    body.append(head, el("span", "vt", v.text)); row.append(r, body); $("versions").append(row);
+    body.append(head, el("span", "vt", v.text)); row.append(r, body); (i < SHOWN ? $("versions") : older).append(row);
     r.onchange = async () => { FW = v; finished = false; $("bar").hidden = true; $("rate").textContent = ""; fill(0); useDipMax(); await drop(); idle(); say(""); refresh(); };
-  }
+  });
+  if (LvVersions.length > SHOWN) $("versions").append(older);
   $("ownOff").onclick = async () => { await drop(); idle(); useDipMax(); say(""); refresh(); };
   addEventListener("beforeunload", (e) => { if (busy && !demo) e.preventDefault(); });
   if (!demo && can) navigator.serial.addEventListener("disconnect", async () => {

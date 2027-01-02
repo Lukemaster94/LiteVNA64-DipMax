@@ -160,6 +160,7 @@ li details{border:0;padding:0;margin-top:10px}
 .ver{padding:12px 14px;border:2px solid #54306a;border-radius:8px;margin-bottom:8px}.ver:hover{border-color:#8d6aa0}.ver:has(:checked){border-color:var(--pink);background:#160a1c}
 .ver>span{flex:1}.vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}.vh b{font-size:19px}.vd{margin-left:auto;font-size:15px;color:var(--dim)}
 .vt{display:block;font-size:15px;color:var(--dim);line-height:1.4}.tag{font-size:15px;color:var(--soft)}.tag.ok{color:var(--yellow)}
+.older{padding-top:4px}.older[open] summary{margin-bottom:6px}
 .ver input{flex:none;width:22px;height:22px;margin:3px 0 0;accent-color:var(--pink)}
 @media(max-width:480px){.vd{margin-left:0}}
 /* Low screens (uConsole): the jog beside the picture, so both are in view */

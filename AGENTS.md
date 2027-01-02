@@ -33,7 +33,8 @@ so test first: `python3 tools/web/test.py` must end with `ok: live control on th
 For a new version:
 
 1. Put exactly the built file in `docs/firmware/`. The older ones stay, they are the version history.
-2. Add it at the top of `docs/versions.js`, with its honest test state. The first entry is the one chosen at the start.
+2. Add it at the top of `docs/versions.js`, with its honest test state. The first entry is the one chosen at the start,
+   the newest three show, older ones fold out.
    Update the "last tested version" and the download link in `docs/index.html`.
 3. Rebuild the demo: `sh tools/web/demo.sh` (needs `pip install ziglang`).
 4. Run the test.
