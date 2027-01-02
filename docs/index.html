@@ -97,8 +97,8 @@
       <p id="demoNote" class="note" hidden>Demo. This runs with a pretend LiteVNA 64, and nothing is sent to a real one. <a href="./#install" id="realLink">Leave the demo</a></p>
       <h3>Pick a version</h3>
       <fieldset id="versions"><legend class="sr">Version history, newest first</legend></fieldset>
-      <p class="small">You can go back and forth between these. All of them use the same settings and calibrations. Going from max57 back to an older version: take the bands that are new in max57 out of your Favourites first, the older ones do not know them.</p>
-      <p id="testNote" class="note"><b><span id="testName"></span> is a test version.</b> It has passed the PC simulator, but has not been tested on a real LiteVNA 64 yet. The last tested version is max57.</p>
+      <p class="small">You can go back and forth between these. All of them use the same settings and calibrations. Going back to max53 or older: take the bands that are new since max57 out of your Favourites first, the older ones do not know them.</p>
+      <p id="testNote" class="note"><b><span id="testName"></span> is a test version.</b> It has passed the PC simulator, but has not been tested on a real LiteVNA 64 yet. The last tested version is max58.</p>
       <p class="note">This installer has worked on one real unit so far, labelled 64-0.3.3. The other way is to <a href="https://github.com/Lukemaster94/LiteVNA64-DipMax#install">install with Python</a>.</p>
       <p id="noSerial" class="note bad" hidden>This browser can't talk to USB serial ports. Open this page on a computer in a current version of Chrome, Edge or Firefox.</p>
       <ol>
@@ -280,7 +280,7 @@
     <div>
       <h2>Before you flash</h2>
       <ul>
-        <li><b>Tested on one unit</b>, labelled 64-0.3.3, up to max57. On 40 m, 2 m and 70 cm the LOAD reads SWR 1.0 to 1.1 there. THRU and Loss / Gain were last checked with max48, below 1.5 MHz nothing has been checked. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
+        <li><b>Tested on one unit</b>, labelled 64-0.3.3, up to max58. On 40 m, 2 m and 70 cm the LOAD reads SWR 1.0 to 1.1 there. THRU and Loss / Gain were last checked with max48, below 1.5 MHz nothing has been checked. No test of DipMax is known on a 64-0.3, 64-0.3.1 or 64-0.3.2.</li>
         <li><b>It runs the processor at 96 MHz.</b> The official DipStick uses 48 MHz.</li>
         <li><b>Calibrate first.</b> There are no factory calibrations in it.</li>
         <li><b>Hobby project, no warranty.</b> You install it at your own risk.</li>
@@ -309,7 +309,7 @@
       <h2>What this page does</h2>
       <p>It sends the file over USB, straight from your browser. Nothing is uploaded. It writes only to a unit that answers from a bootloader like the LiteVNA 64's. The bootloader may not name the hardware, so check the label on the back yourself: DipMax is for the LiteVNA 64 only.</p>
       <p>The bootloader confirms every block, but it can't read the firmware back. So check the version yourself: Settings &gt; Device &gt; About.</p>
-      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max57.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
+      <p class="file"><a id="dl" href="firmware/LiteVNA64_DipMax-max58.bin" download>Download the file</a><br><span id="size"></span><br>SHA-256 <code id="sha"></code></p>
     </div>
   </div>
 </section>

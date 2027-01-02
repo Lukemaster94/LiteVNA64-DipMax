@@ -4,7 +4,9 @@
 (function (root) {
   "use strict";
   const VERSIONS = [
-    { name: "max57", date: "2 Jan 2027", state: "ok", note: "Newest, installed and operated on a unit", size: 233616, source: "0c1fcc3",
+    { name: "max58", date: "2 Jan 2027", state: "ok", note: "Newest, installed and operated on a unit", size: 233952, source: "1758c7d",
+      sha: "8360d0bcbcb5e5e0e2a92db0d3c8c34956766ac0e21c14afbe06a7296fefd2b2", text: "Safer backups on the SD card: a unit without a calibration no longer replaces a good backup." },
+    { name: "max57", date: "2 Jan 2027", state: "ok", note: "Installed and operated on a unit", size: 233616, source: "0c1fcc3",
       sha: "96186339eb7c206a60883ec5e420117e4909a5828ec5db33dfe694ad09561eed", text: "New menus that say what each tool is for, and bands from 2200 m to 5.8 GHz under the names people use. Scan Bands asks what to scan." },
     { name: "max53", date: "31 Dec 2026", state: "ok", note: "Installed and operated on a unit", size: 229172, source: "8a2aa40",
       sha: "06a4839f9b99e91988e72cfc1a552e54c57c6890b41f6af83a77b44d00de322d", text: "Live control: operate the unit from this page." },

@@ -109,8 +109,8 @@ Open **<https://lukemaster94.github.io/LiteVNA64-DipMax/>** on a computer in a c
 and follow the steps. Nothing to download or install. On Linux your account must be in the group `dialout`.
 
 The page has a version history to pick from, back to max48, and you can switch between them at any time. It starts with
-max57, which runs on one real unit (64-0.3.3). There the LOAD reads SWR 1.0 to 1.1 on 40 m, 2 m and 70 cm.
-Before you go from max57 back to an older version, take the bands that are new in max57 out of your Favourites: the
+max58, which runs on one real unit (64-0.3.3). There the LOAD reads SWR 1.0 to 1.1 on 40 m, 2 m and 70 cm.
+Before you go back to max53 or older, take the bands that are new since max57 out of your Favourites: the
 older ones do not know them.
 
 ### With Python
@@ -127,8 +127,8 @@ You need Python 3 with `pyserial` (`pip install pyserial`) and a USB cable.
 3. Find the port (`COM12` below, `/dev/ttyACM0` on Linux) and send the file. The dry
    run only checks:
    ```
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max57.bin --dry-run
-   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max57.bin
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max58.bin --dry-run
+   python LITEVNA64/lv_flash.py flash --port COM12 --file LiteVNA64_DipMax-max58.bin
    ```
 4. The unit restarts into DipMax. Keep your hands off the jog while it does.
 5. Calibrate, then measure.

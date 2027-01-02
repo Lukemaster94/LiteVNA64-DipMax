@@ -51,7 +51,7 @@
         if (b !== 13) { this.line += String.fromCharCode(b); continue; }
         const [cmd, a, c] = this.line.split(" "), line = this.line, u = this.run; this.line = "";
         if (!line) continue;                       // the unit says nothing to an empty line
-        if (cmd === "version") this.say("DipMax (unofficial DipStick) for LiteVNA 64 " + (this.old ? "max50" : "max57") + " demo\r\n");
+        if (cmd === "version") this.say("DipMax (unofficial DipStick) for LiteVNA 64 " + (this.old ? "max50" : "max58") + " demo\r\n");
         else if (cmd === "capture") this.show(true);
         else if (this.old) this.say(cmd + "?\r\n");
         else if (cmd === "live") { const all = a === "on" || !this.live; this.live = a !== "off"; if (this.live && all) this.show(true); }
