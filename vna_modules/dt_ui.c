@@ -5427,6 +5427,20 @@ static void dt_saved_compare(int i) {
 #define DT_SD_PROPS_OK(p) ((p)->magic == PROPERTIES_MAGIC && \
                            dt_old_checksum((const uint32_t *)(p), sizeof(properties_t) - 4) == (p)->checksum)
 #endif
+#ifdef DT_LITEVNA
+// Files are read into current_props, the calibration in use. Afterwards it must hold one of the unit's own again,
+// or none: never what is left of a file that was no good or did not get into the flash (after ronald1711, #360).
+typedef struct { freq_t f0, f1; uint16_t n; } dt_sweep_range_t;
+static dt_sweep_range_t dt_sweep_range(void) { return (dt_sweep_range_t){frequency0, frequency1, sweep_points}; }
+static void dt_cal_reselect(dt_sweep_range_t r) {
+  int sl = dt_any_cal_slot();
+  cal_status = 0;
+  frequency0 = r.f0; frequency1 = r.f1; sweep_points = r.n;
+  dt_sweep_fresh = false; dt_avg_have = 0;
+  if (dt_band >= 0) dt_select_band(dt_band);
+  else if (sl >= 0) load_properties(sl);
+}
+#endif
 static void dt_sd_name(char *n, int id) { strcpy(n, "DIPSTICK/SLOT0.CAL"); n[13] = '0' + id; }
 
 // Returns the number of slots written, or -1 with no card
@@ -5456,6 +5470,7 @@ static int dt_sd_restore(uint8_t mark) {
   int n = 0;
 #ifdef DT_LITEVNA
   int bad = 0;
+  dt_sweep_range_t keep = dt_sweep_range();
 #endif
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     UINT r = 0;
@@ -5477,11 +5492,12 @@ static int dt_sd_restore(uint8_t mark) {
 #endif
     n++;
   }
-  // Back to a calibration that matches what is on screen
+#ifdef DT_LITEVNA
+  dt_cal_reselect(keep);
+  if (bad) return -4;
+#else
   if (dt_band >= 0) dt_select_band(dt_band);
   else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
-#ifdef DT_LITEVNA
-  if (bad) return -4;
 #endif
   return n;
 }
@@ -5648,6 +5664,12 @@ static bool dt_set_file_sum(const char *name, uint32_t *sum) {
 #define DT_BK_TMP  "DIPSTICK/ALL.TMP"                          // written first; the good backup is replaced only when this one is whole
 #define DT_BK_FILE "DIPSTICK/ALL.DSB"                          // everything in one file, see dt_bk_save
 #define DT_BK_MAGIC 0x4B425444u                              // "DTBK"
+// Is there a whole backup? If the power went in the middle of the swap, the good one is still called ALL.OLD:
+// it gets its name back. FatFs does not rename over a file that is there.
+static bool dt_bk_there(void) {
+  if (f_open(fs_file, DT_BK_FILE, FA_READ) == FR_OK) { f_close(fs_file); return true; }
+  return f_rename(DT_BK_OLD, DT_BK_FILE) == FR_OK;
+}
 // What is on the card: per set empty, saved, or the same as the unit now; and the old backup's files
 static void dt_sets_scan(void) {
   char name[24];
@@ -5673,7 +5695,7 @@ static void dt_sets_scan(void) {
     if (f_open(fs_file, name, FA_READ) == FR_OK) { f_close(fs_file); old++; }
   }
   U.set_state[4] = (uint8_t)old;
-  U.set_state[5] = f_open(fs_file, DT_BK_FILE, FA_READ) == FR_OK ? (f_close(fs_file), 1) : 0;
+  U.set_state[5] = dt_bk_there();
 }
 
 // The unit's calibrations into set s; returns the number of slots written, 0 if the unit has none
@@ -5718,12 +5740,13 @@ static bool dt_sd_read_cal(const char *name) {
 static int dt_sets_load(int s) {
   char name[24];
   uint8_t good = 0;
+  dt_sweep_range_t keep = dt_sweep_range();
   if (f_mount(fs_volume, "", 1) != FR_OK) return -1;
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     dt_set_path(name, s, id);
     if (dt_sd_read_cal(name)) good |= (uint8_t)(1 << id);
   }
-  if (!good) return 0;
+  if (!good) { dt_cal_reselect(keep); return 0; }
   int n = 0, bad = 0;
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     dt_set_path(name, s, id);
@@ -5731,9 +5754,7 @@ static int dt_sets_load(int s) {
     else caldata_clear(id);
   }
   DT_LOG("set load %d: %d", s, n);
-  // Back to a calibration that matches what is on screen
-  if (dt_band >= 0) dt_select_band(dt_band);
-  else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
+  dt_cal_reselect(keep);
   return bad ? -4 : n;
 }
 
@@ -5771,7 +5792,7 @@ static int dt_bk_save(void) {
   if (dt_bk_ok && (f_write(fs_file, &crc, 4, &w) != FR_OK || w != 4)) dt_bk_ok = false;
   if (f_close(fs_file) != FR_OK) dt_bk_ok = false;
   if (!dt_bk_ok) { f_unlink(DT_BK_TMP); return -2; }           // a half file never replaces the good backup
-  f_unlink(DT_BK_OLD);
+  if (dt_bk_there()) f_unlink(DT_BK_OLD);                       // ALL.OLD goes only while ALL.DSB is there
   bool had = f_rename(DT_BK_FILE, DT_BK_OLD) == FR_OK;            // FatFs does not rename over a file that is there
   if (f_rename(DT_BK_TMP, DT_BK_FILE) != FR_OK) { if (had) f_rename(DT_BK_OLD, DT_BK_FILE); f_unlink(DT_BK_TMP); return -2; }   // the old backup is back
   f_unlink(DT_BK_OLD);
@@ -5806,6 +5827,7 @@ static int dt_bk_load(int apply) {
   if (!ok) { f_close(fs_file); return -3; }
   if (!apply) { f_close(fs_file); return slots; }
   int bad = 0, n = 0;
+  dt_sweep_range_t keep = dt_sweep_range();
   ok = f_lseek(fs_file, 12) == FR_OK && dt_bk_rd(&config, sizeof config);          // the settings
   if (ok) {
     config_save();
@@ -5824,8 +5846,7 @@ static int dt_bk_load(int apply) {
     if (ok && DT_SD_PROPS_OK(&current_props) && caldata_save(id) == 0) n++; else bad++;
   }
   f_close(fs_file);
-  if (dt_band >= 0) dt_select_band(dt_band);
-  else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
+  dt_cal_reselect(keep);
   return ok && !bad ? n : -4;
 }
 // True if SAVE may replace the backup file. A unit without any calibration (just after CLEAR or a firmware

@@ -607,7 +607,11 @@ static FRESULT f_read(FIL *fp, void *b, UINT n, UINT *r) {
   size_t k = fp->pos < sim_sd[fp->idx].size ? sim_sd[fp->idx].size - fp->pos : 0;
   if (k > n) k = n;
   memcpy(b, sim_sd[fp->idx].data + fp->pos, k); fp->pos += k; *r = (UINT)k;
-  if (b == (void *)&current_props) sim_props_fresh = 1;
+  if (b == (void *)&current_props) {       // on the unit this is the calibration and the sweep in use
+    sim_props_fresh = 1;
+    cal_status = current_props._cal_status; cal_frequency0 = current_props._cal_frequency0; cal_frequency1 = current_props._cal_frequency1;
+    cal_sweep_points = current_props._cal_sweep_points; frequency0 = current_props._frequency0; frequency1 = current_props._frequency1; sweep_points = current_props._sweep_points;
+  }
   return FR_OK;
 }
 static FRESULT f_write(FIL *fp, const void *b, UINT n, UINT *w) {
@@ -2070,6 +2074,43 @@ static int dt_sim_litevna(void) {
       f_unlink("DIPSTICK/ALL.DSB"); caldata_clear(0); caldata_clear(1); dt_go(V_SETTINGS, S_SETS); dt_select(); dt_go(V_SETS, 5); dt_build_model();
       keyl("SAVE"); dt_build_model(); expect("no backup yet: a unit without a calibration can still save its settings", !strcmp(M.items[5].value, "saved") && sim_sd_find("DIPSTICK/ALL.DSB") >= 0);
       w1 = sim_sd_writes; keyl("SAVE"); expect("...and replace that file, which has none either", U.set_arm == 1); dt_build_model(); keyl("CONFIRM"); expect("...after the second press", sim_sd_writes == w1 + 1);
+      // The power went in the middle of the swap: the good backup is ALL.OLD, the new one still ALL.TMP
+      lv_cal(1); lv_cal(2); dt_go(V_SETS, 5); dt_build_model(); keyl("SAVE"); dt_build_model(); keyl("CONFIRM");
+      f3 = sim_sd_find("DIPSTICK/ALL.DSB"); len = sim_sd[f3].size; was = realloc(was, len); memcpy(was, sim_sd[f3].data, len);
+      for (int tmp = 0; tmp < 2; tmp++) {
+        f_rename("DIPSTICK/ALL.DSB", "DIPSTICK/ALL.OLD");
+        if (tmp) { FIL t; UINT w; f_open(&t, "DIPSTICK/ALL.TMP", FA_CREATE_ALWAYS | FA_WRITE); f_write(&t, "new", 3, &w); f_close(&t); }
+        caldata_clear(0); caldata_clear(1);
+        dt_go(V_SETTINGS, S_SETS); dt_select(); dt_go(V_SETS, 5); dt_build_model();
+        expect("power lost in the swap: the good backup is there again under its name", U.set_state[5] == 1 && BK_SAME() && sim_sd_find("DIPSTICK/ALL.OLD") < 0);
+        keyl("SAVE"); expect("...and SAVE without a calibration keeps it", BK_SAME() && !strcmp(U.set_msg, "no cal in unit"));
+        keyl("LOAD"); dt_build_model(); keyl("CONFIRM"); dt_build_model();
+        expect("...and it loads", !strcmp(M.items[5].value, "2 cal, all back") && slot_used[0] && slot_used[1]);
+      }
+      keyl("SAVE"); dt_build_model(); keyl("CONFIRM"); dt_build_model();
+      expect("the next SAVE clears up: only ALL.DSB is left", !strcmp(M.items[5].value, "saved") && sim_sd_find("DIPSTICK/ALL.DSB") >= 0 && sim_sd_find("DIPSTICK/ALL.OLD") < 0 && sim_sd_find("DIPSTICK/ALL.TMP") < 0);
+      // ALL.OLD that cannot get its name back is not thrown away before the new file is in
+      f_rename("DIPSTICK/ALL.DSB", "DIPSTICK/ALL.OLD"); sim_rename_fail = 1; expect("the swap cannot be undone: ALL.OLD stays", !dt_bk_there() && sim_sd_find("DIPSTICK/ALL.OLD") >= 0);
+      sim_rename_fail = 0; expect("...and comes back later", dt_bk_there() && sim_sd_find("DIPSTICK/ALL.DSB") >= 0);
+      // A file that is no good does not stay in use (ronald1711 in #360)
+      { int b = dt_band; freq_t f0, f1; uint16_t n0;
+        int a = sim_sd_find("DIPSTICK/SLOT0.CAL"), c = sim_sd_find("DIPSTICK/SLOT1.CAL"), d = sim_sd_find("DIPSTICK/SET1/SLOT0.CAL"), e = sim_sd_find("DIPSTICK/SET1/SLOT1.CAL");
+        int all[4] = {a, c, d, e};
+        for (int i = 0; i < 4; i++) sim_sd[all[i]].data[offsetof(properties_t, _cal_data) + 9] ^= 1;
+        for (int way = 0; way < 2; way++) for (int own = 0; own < 2; own++) {
+          dt_band = -1; caldata_clear(0); caldata_clear(1); if (own) lv_cal(2);
+          dt_band = -1; cal_status = 0; frequency0 = 14000000; frequency1 = 14350000; sweep_points = 101; f0 = frequency0; f1 = frequency1; n0 = sweep_points;
+          int n = way ? dt_sets_load(0) : dt_sd_restore(0);
+          if (own) expect(way ? "a set of bad files: the unit's own calibration is in use" : "bad old backup: the unit's own calibration is in use",
+                          n == 0 && cal_status == slots[1]._cal_status && cal_frequency0 == slots[1]._cal_frequency0 && cal_frequency1 == slots[1]._cal_frequency1);
+          else expect(way ? "a set of bad files, no calibration in the unit: none in use, the sweep is as before" : "bad old backup, no calibration in the unit: none in use, the sweep is as before",
+                      n == 0 && cal_status == 0 && frequency0 == f0 && frequency1 == f1 && sweep_points == n0);
+        }
+        for (int i = 0; i < 4; i++) sim_sd[all[i]].data[offsetof(properties_t, _cal_data) + 9] ^= 1;
+        caldata_clear(0); caldata_clear(1); dt_band = -1; cal_status = 0; frequency0 = f0; frequency1 = f1; sweep_points = n0;
+        sim_save_fail = 255; int n = dt_bk_load(1); sim_save_fail = 0;
+        expect("whole backup the flash takes nothing of: none in use, the sweep is as before", n == -4 && cal_status == 0 && frequency0 == f0 && frequency1 == f1 && sweep_points == n0);
+        sim_props_fresh = 0; dt_band = b; }
       free(was); lv_cal(1); lv_cal(2); dt_go(V_SETS, 5); }
     memcpy(fake_flash, page_a, sizeof page_a); DT_CFG_THEME = 0;
   }
